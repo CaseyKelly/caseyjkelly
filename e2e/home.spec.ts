@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 test.describe("homepage", () => {
-  test("renders the name, intro and primary navigation", async ({ page }) => {
+  test("renders the name, summary and primary navigation", async ({ page }) => {
     await page.goto("/");
 
     await expect(page).toHaveTitle(
@@ -97,7 +97,7 @@ test.describe("homepage", () => {
     await page.goto("/");
 
     await expect(page.getByRole("link", { name: "Contact" })).toBeVisible();
-    await expect(page.locator("[data-intro]")).toHaveCSS("opacity", "1");
+    await expect(page.locator("[data-summary]")).toHaveCSS("opacity", "1");
     const specialty = page.locator("[data-specialty]");
     await expect(specialty).toHaveText("accessible interfaces");
     // the next specialty decodes in a few seconds after the intro

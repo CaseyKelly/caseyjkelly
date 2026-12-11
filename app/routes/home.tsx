@@ -88,9 +88,16 @@ export default function Home() {
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const chars = gsap.utils.toArray<HTMLElement>("[data-char]");
-        const specialty = scope.current?.querySelector("[data-specialty]");
-        // hand the elements from the CSS fallback over to GSAP
-        gsap.set(".intro-hidden", { animation: "none" });
+        const rules = gsap.utils.toArray<HTMLElement>("[data-rule]");
+        const tagline = gsap.utils.toArray<HTMLElement>("[data-tagline]");
+        const specialty = gsap.utils.toArray<HTMLElement>("[data-specialty]");
+        const navItems = gsap.utils.toArray<HTMLElement>("[data-nav-item]");
+        const summary = gsap.utils.toArray<HTMLElement>("[data-summary]");
+        // hand over from the CSS fallback only what the intro reveals, so an
+        // element whose selector matches nothing still fades in on its own
+        gsap.set([...chars, ...rules, ...tagline, ...navItems, ...summary], {
+          animation: "none",
+        });
 
         const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
         intro
@@ -112,19 +119,19 @@ export default function Home() {
             0.15,
           )
           .fromTo(
-            "[data-rule]",
+            rules,
             { scaleX: 0, opacity: 0 },
             { scaleX: 1, opacity: 1, duration: 1.6, ease: "power3.inOut" },
             0.5,
           )
           .fromTo(
-            "[data-tagline]",
+            tagline,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 0.8 },
             0.9,
           )
           .fromTo(
-            specialty ?? [],
+            specialty,
             { scrambleText: { text: "" } },
             {
               scrambleText: {
@@ -138,13 +145,13 @@ export default function Home() {
             1,
           )
           .fromTo(
-            "[data-nav-item]",
+            navItems,
             { opacity: 0, y: 14 },
             { opacity: 1, y: 0, duration: 0.9, stagger: 0.07 },
             1.1,
           )
           .fromTo(
-            "[data-intro]",
+            summary,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 1 },
             1.35,
@@ -153,7 +160,7 @@ export default function Home() {
         // then keep decoding one specialty into the next
         const cycle = gsap.timeline({ repeat: -1, delay: intro.duration() });
         [...specialties.slice(1), specialties[0]].forEach((text) => {
-          cycle.to(specialty ?? [], {
+          cycle.to(specialty, {
             scrambleText: { text, chars: SCRAMBLE_CHARS, speed: 0.5 },
             duration: 1.1,
             delay: 2.6,
@@ -348,7 +355,7 @@ export default function Home() {
         data-rule
         className="hidden w-full h-px mt-12 md:block intro-hidden bg-linear-to-r from-zinc-300/0 via-zinc-300/50 to-zinc-300/0"
       />
-      <div data-intro className="px-6 my-16 text-center intro-hidden">
+      <div data-summary className="px-6 my-16 text-center intro-hidden">
         <p className="max-w-xl mx-auto text-sm leading-relaxed text-zinc-400">
           Senior software engineer in Denver, CO. 10+ years building accessible
           web products at startups in healthcare, home lending, and streaming.
