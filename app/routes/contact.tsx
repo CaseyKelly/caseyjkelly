@@ -4,28 +4,31 @@ import { Link } from "react-router";
 import { Navigation } from "../components/nav";
 import { Card } from "../components/card";
 import Sky from "../components/sky";
+import { profile } from "../lib/profile";
 import { seo } from "../lib/seo";
 
-const socials = [
+const { linkedin, github } = profile.accounts;
+
+const contactMethods = [
   {
     icon: <Linkedin size={20} />,
-    href: "https://www.linkedin.com/in/caseyjkelly",
+    href: linkedin.url,
     target: "_blank",
-    label: "LinkedIn",
-    handle: "caseyjkelly",
+    label: linkedin.name,
+    handle: linkedin.handle,
   },
   {
     icon: <Mail size={20} />,
-    href: "mailto:casey.kelly819@gmail.com",
+    href: `mailto:${profile.email}`,
     label: "Email",
-    handle: "casey.kelly819@gmail.com",
+    handle: profile.email,
   },
   {
     icon: <Github size={20} />,
-    href: "https://github.com/CaseyKelly",
+    href: github.url,
     target: "_blank",
-    label: "Github",
-    handle: "CaseyKelly",
+    label: github.name,
+    handle: github.handle,
   },
 ];
 
@@ -47,11 +50,11 @@ export default function Contact() {
           Get in touch
         </h1>
         <div className="grid w-full grid-cols-1 gap-6 mx-auto sm:grid-cols-3 lg:gap-12">
-          {socials.map((s) => (
-            <Card key={s.label}>
+          {contactMethods.map((method) => (
+            <Card key={method.label}>
               <Link
-                to={s.href}
-                target={s.target}
+                to={method.href}
+                target={method.target}
                 className="relative flex flex-col items-center gap-4 p-6 duration-700 rounded-xl group md:gap-8 md:px-10 md:pt-20 md:pb-24 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300/70"
               >
                 <span
@@ -59,14 +62,14 @@ export default function Contact() {
                   aria-hidden="true"
                 />
                 <span className="relative z-10 flex items-center justify-center w-12 h-12 text-sm duration-1000 border rounded-full text-zinc-200 group-hover:text-white group-hover:bg-zinc-900 border-zinc-500 bg-zinc-900 group-hover:border-zinc-200 drop-shadow-orange">
-                  {s.icon}
+                  {method.icon}
                 </span>{" "}
                 <div className="z-10 flex flex-col items-center">
                   <span className="lg:text-xl font-medium duration-150 xl:text-3xl text-zinc-200 group-hover:text-white font-display">
-                    {s.handle}
+                    {method.handle}
                   </span>
                   <span className="mt-4 text-sm text-center duration-1000 text-zinc-400 group-hover:text-zinc-200">
-                    {s.label}
+                    {method.label}
                   </span>
                 </div>
               </Link>

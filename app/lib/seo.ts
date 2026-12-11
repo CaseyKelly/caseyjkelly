@@ -1,4 +1,5 @@
 import type { MetaDescriptor } from "react-router";
+import { profile } from "./profile";
 
 // caseyjkelly.com redirects here, so this is the canonical origin
 export const SITE_URL = "https://www.caseyjkelly.com";
@@ -42,6 +43,27 @@ export function seo({
       content: "Casey Kelly-Ajbani, Senior Software Engineer in Denver, CO",
     },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:site", content: "@Caseyk819" },
+    { name: "twitter:site", content: `@${profile.accounts.x.handle}` },
   ];
 }
+
+/**
+ * Person data so search engines can tie the site to Casey's accounts
+ * elsewhere. It lists every account in the profile, including ones no page
+ * shows, so a link a page does show can't be missing from it.
+ */
+export const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  alternateName: profile.formerName,
+  url: SITE_URL,
+  jobTitle: profile.jobTitle,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: profile.location.city,
+    addressRegion: profile.location.region,
+    addressCountry: profile.location.country,
+  },
+  sameAs: Object.values(profile.accounts).map((account) => account.url),
+};

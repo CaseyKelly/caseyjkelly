@@ -4,9 +4,12 @@ import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
-import { SITE_URL, seo } from "../lib/seo";
+import { profile } from "../lib/profile";
+import { personJsonLd, seo } from "../lib/seo";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
+
+const { github, linkedin } = profile.accounts;
 
 const navigation = [
   { name: "Projects", href: "/projects", prefetch: "render" as const },
@@ -17,16 +20,12 @@ const navigation = [
     // a file, not a route: load it with a normal browser request
     reloadDocument: true,
   },
-  { name: "Github", href: "https://github.com/CaseyKelly", target: "_blank" },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/caseyjkelly",
-    target: "_blank",
-  },
+  { name: github.name, href: github.url, target: "_blank" },
+  { name: linkedin.name, href: linkedin.url, target: "_blank" },
   { name: "Contact", href: "/contact", prefetch: "render" as const },
 ];
 
-const name = "casey kelly-ajbani";
+const name = profile.name.toLowerCase();
 const letters = Array.from(name, (char) => (char === " " ? " " : char));
 
 // cycled through by the terminal-style tagline under the name
@@ -50,33 +49,12 @@ const MAX_LIFT = 18;
 // share of the cursor's offset that a nav link follows
 const MAGNET_STRENGTH = 0.35;
 
-// Person data so search engines can tie the site to Casey's other profiles
-const person = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Casey Kelly-Ajbani",
-  // so searches for the name Casey worked under before still find the site
-  alternateName: "Casey Kelly",
-  url: SITE_URL,
-  jobTitle: "Senior Software Engineer",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Denver",
-    addressRegion: "CO",
-    addressCountry: "US",
-  },
-  sameAs: [
-    "https://github.com/CaseyKelly",
-    "https://www.linkedin.com/in/caseyjkelly",
-  ],
-};
-
 export const meta = () => [
   ...seo({
     title: "Casey Kelly-Ajbani | Senior Software Engineer in Denver",
     path: "/",
   }),
-  { "script:ld+json": person },
+  { "script:ld+json": personJsonLd },
 ];
 
 export default function Home() {
