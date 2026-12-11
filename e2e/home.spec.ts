@@ -66,7 +66,7 @@ test.describe("homepage", () => {
       const after = getComputedStyle(el, "::after");
       return { content: after.content, animation: after.animationName };
     });
-    expect(shine.content).toBe('"casey kelly-ajbani"');
+    expect(shine.content).toBe('"casey\u00a0kelly-ajbani"');
     expect(shine.animation).toBe("shine");
     expect(
       await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),

@@ -27,7 +27,9 @@ const navigation = [
 ];
 
 const name = "casey kelly-ajbani";
-const letters = Array.from(name, (char) => (char === " " ? " " : char));
+// a plain space would collapse to nothing in its own inline-block span, so
+// the gap between the names is a non-breaking space
+const letters = Array.from(name, (char) => (char === " " ? "\u00a0" : char));
 
 // cycled through by the terminal-style tagline under the name
 const specialties = [
@@ -343,10 +345,11 @@ export default function Home() {
       <div className="relative z-10 py-4 perspective-[900px] drop-shadow-[0_0_40px_rgba(165,180,252,0.35)]">
         {/* The band of light that sweeps across the name once it has landed
             is an ::after that draws data-shine, not a child element, so the
-            heading's text (what search engines index) is the name once */}
+            heading's text (what search engines index) is the name once. It uses
+            the letters' non-breaking space so the two line up */}
         <h1
           aria-label={name}
-          data-shine={name.replace(" ", " ")}
+          data-shine={name.replace(" ", "\u00a0")}
           className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {letters.map((char, position) => (
