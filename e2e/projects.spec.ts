@@ -35,7 +35,7 @@ test.describe("projects page", () => {
   test("has its own title", async ({ page }) => {
     await page.goto("/projects");
 
-    await expect(page).toHaveTitle("Projects | caseyjkelly.com");
+    await expect(page).toHaveTitle("Projects | Casey Kelly-Ajbani");
   });
 
   for (const project of projects) {

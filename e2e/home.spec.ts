@@ -56,6 +56,23 @@ test.describe("homepage", () => {
     expect(loaded).toBe(true);
   });
 
+  test("sweeps a shine across the name without repeating it in the text", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const heading = page.getByRole("heading", { level: 1 });
+    const shine = await heading.evaluate((el) => {
+      const after = getComputedStyle(el, "::after");
+      return { content: after.content, animation: after.animationName };
+    });
+    expect(shine.content).toBe('"casey kelly-ajbani"');
+    expect(shine.animation).toBe("shine");
+    expect(
+      await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),
+    ).toBe("casey kelly-ajbani");
+  });
+
   test("draws the starfield", async ({ page }) => {
     await page.goto("/");
 
@@ -115,7 +132,7 @@ test.describe("homepage", () => {
       page.getByRole("heading", { level: 1, name: "Projects" }),
     ).toBeVisible();
     // a client-side navigation updates the route's meta tags too
-    await expect(page).toHaveTitle("Projects | caseyjkelly.com");
+    await expect(page).toHaveTitle("Projects | Casey Kelly-Ajbani");
 
     await page.getByRole("link", { name: "Back to home" }).click();
     await expect(page).toHaveURL("/");
