@@ -25,6 +25,7 @@ For e2e in a sandbox with a preinstalled Chromium, set `PLAYWRIGHT_CHROMIUM_EXEC
 - **The 404 page** is prerendered at `/404` and moved to `build/client/404.html` by `buildEnd`, which is what Vercel serves for unknown paths. Keep `/404` in `prerender`.
 - **E2E tests fail on any page error, console error, or failed asset request** (`e2e/fixtures.ts`). Import `test` from `./fixtures`, not `@playwright/test`. If a change logs to `console.error`, the e2e suite will catch it.
 - **Unit tests** live next to their code as `*.test.tsx`. Components that render a `<Link>` need `renderWithRouter()` from `app/test-utils.tsx`.
+- **Claude reviews each PR once**, when it's opened or marked ready (`.github/workflows/claude-code-review.yml`), and posts a `## Claude code review` comment. Add the `claude-review` label to re-review after more pushes; the job removes it again. Bot and fork PRs are skipped, and so is a PR that edits the workflow (the action only runs the version on `main`). It authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` repo secret (from `claude setup-token`, valid about a year); without it the job fails. The `mattpocock/skills` plugin is pinned to a commit in that file; bump it deliberately.
 
 ## Conventions
 
