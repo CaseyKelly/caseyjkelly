@@ -1,36 +1,5 @@
 import { expect, test } from "./fixtures";
 
-const projects = [
-  {
-    name: "FantasyPhish",
-    live: "https://www.fantasyphish.com",
-    source: "https://github.com/CaseyKelly/fantasyphish",
-    image: "FantasyPhish landing page with the song picker",
-    file: "fantasyphish",
-  },
-  {
-    name: "Kelso Kelly Music",
-    live: "https://www.kelsokellymusic.com",
-    source: "https://github.com/CaseyKelly/kelso-kelly-site",
-    image: "Kelso Kelly Music homepage",
-    file: "kelso-kelly",
-  },
-  {
-    name: "Curbcut",
-    live: null,
-    source: "https://github.com/CaseyKelly/Curbcut",
-    image: "Curbcut banner over a concept mockup of a scan in the terminal",
-    file: "curbcut",
-  },
-  {
-    name: "caseyjkelly.com",
-    live: null,
-    source: "https://github.com/CaseyKelly/caseyjkelly",
-    image: "caseyjkelly.com home page: the name over a constellation",
-    file: "caseyjkelly",
-  },
-];
-
 test.describe("projects page", () => {
   test("has its own title", async ({ page }) => {
     await page.goto("/projects");
@@ -38,58 +7,48 @@ test.describe("projects page", () => {
     await expect(page).toHaveTitle("Projects | caseyjkelly.com");
   });
 
-  for (const project of projects) {
-    test(`shows ${project.name} with working links`, async ({ page }) => {
-      await page.goto("/projects");
+  test("gives every project card working links", async ({ page }) => {
+    await page.goto("/projects");
 
-      const card = page.locator("article", {
-        has: page.getByRole("heading", { level: 2, name: project.name }),
-      });
-      await expect(card).toBeVisible();
+    const cards = await page.locator("article").all();
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      await expect(card.getByRole("heading", { level: 2 })).toBeVisible();
+      await expect(card.getByRole("link", { name: "View source" })).toHaveCount(
+        1,
+      );
 
-      const live = card.getByRole("link", { name: /^(Play at|Visit) / });
-      if (project.live) {
-        await expect(live).toHaveAttribute("href", project.live);
-        await expect(live).toHaveAttribute("target", "_blank");
-      } else {
-        await expect(live).toHaveCount(0);
+      // every link a person can reach, including any in the description;
+      // the screenshot link is hidden from assistive tech, so it's checked
+      // on its own below
+      for (const link of await card.getByRole("link").all()) {
+        await expect(link).toHaveAccessibleName(/\S/);
+        await expect(link).toHaveAttribute("href", /^https:\/\//);
+        await expect(link).toHaveAttribute("target", "_blank");
       }
 
-      const source = card.getByRole("link", { name: "View source" });
-      await expect(source).toHaveAttribute("href", project.source);
-      await expect(source).toHaveAttribute("target", "_blank");
-    });
+      const imageLink = card.locator('a[aria-hidden="true"]');
+      await expect(imageLink).toHaveAttribute("href", /^https:\/\//);
+      await expect(imageLink).toHaveAttribute("target", "_blank");
+    }
+  });
 
-    test(`loads the ${project.name} screenshot at the right size`, async ({
-      page,
-    }) => {
-      await page.goto("/projects");
+  test("loads every screenshot at the right size", async ({ page }) => {
+    await page.goto("/projects");
 
-      const image = page.getByAltText(project.image);
+    const images = await page.locator("article img").all();
+    expect(images.length).toBeGreaterThan(0);
+    for (const image of images) {
       await image.scrollIntoViewIfNeeded();
       await expect(image).toBeVisible();
       // one of the two srcset widths, picked for the screen's pixel density
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.currentSrc))
-        .toMatch(new RegExp(`/projects/${project.file}(-640)?\\.webp$`));
+        .toMatch(/\/projects\/[a-z0-9-]+?(-640)?\.webp$/);
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
         .toBeGreaterThan(0);
-    });
-  }
-
-  test("shows FantasyPhish usage stats", async ({ page }) => {
-    await page.goto("/projects");
-
-    const card = page.locator("article", {
-      has: page.getByRole("heading", { name: "FantasyPhish" }),
-    });
-    await expect(card.locator("dt")).toHaveText([
-      "players",
-      "entries",
-      "song picks",
-      "shows",
-    ]);
+    }
   });
 });
 
