@@ -15,5 +15,5 @@ The look every sub-page shares, and the not-found page and error page borrow: th
 _Avoid_: layout, chrome, template, frame
 
 **Error page**:
-What shows in place of a page when that page breaks: a heading, a short message and a link back to Home, in the sub-page shell.
+What shows in place of a page when that page breaks: a heading, a short message and a link back to Home. It borrows the sub-page shell, as the not-found page does.
 _Avoid_: crash page, 500 page
