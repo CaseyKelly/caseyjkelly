@@ -12,7 +12,7 @@ describe("Projects page", () => {
   it("sets its page title and canonical URL", () => {
     expect(meta()).toEqual(
       expect.arrayContaining([
-        { title: "Projects | caseyjkelly.com" },
+        { title: "Projects | Casey Kelly-Ajbani" },
         {
           tagName: "link",
           rel: "canonical",

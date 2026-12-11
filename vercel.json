@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "build/client",
   "trailingSlash": false,
+  "rewrites": [{ "source": "/favicon.ico", "destination": "/favicon.png" }],
   "redirects": [
     {
       "source": "/CaseyKellyResume.pdf",

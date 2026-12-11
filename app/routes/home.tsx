@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
-import { SITE_URL, seo } from "../lib/seo";
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, seo } from "../lib/seo";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
 
@@ -27,7 +27,9 @@ const navigation = [
 ];
 
 const name = "casey kelly-ajbani";
-const letters = Array.from(name, (char) => (char === " " ? " " : char));
+// a plain space would collapse to nothing in its own inline-block span, so
+// the gap between the names is a non-breaking space
+const letters = Array.from(name, (char) => (char === " " ? "\u00a0" : char));
 
 // cycled through by the terminal-style tagline under the name
 const specialties = [
@@ -50,33 +52,69 @@ const MAX_LIFT = 18;
 // share of the cursor's offset that a nav link follows
 const MAGNET_STRENGTH = 0.35;
 
-// Person data so search engines can tie the site to Casey's other profiles
-const person = {
+const title = "Casey Kelly-Ajbani | Senior Software Engineer in Denver";
+const HOME_URL = `${SITE_URL}/`;
+const PERSON_ID = `${HOME_URL}#person`;
+const WEBSITE_ID = `${HOME_URL}#website`;
+
+// Linked data for search engines: the site's name (shown in results instead
+// of the domain), this page as Casey's profile, and Casey as a Person tied
+// to their other profiles
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Casey Kelly-Ajbani",
-  // so searches for the name Casey worked under before still find the site
-  alternateName: "Casey Kelly",
-  url: SITE_URL,
-  jobTitle: "Senior Software Engineer",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Denver",
-    addressRegion: "CO",
-    addressCountry: "US",
-  },
-  sameAs: [
-    "https://github.com/CaseyKelly",
-    "https://www.linkedin.com/in/caseyjkelly",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      url: HOME_URL,
+      name: SITE_NAME,
+      alternateName: "caseyjkelly.com",
+      publisher: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "ProfilePage",
+      url: HOME_URL,
+      name: title,
+      isPartOf: { "@id": WEBSITE_ID },
+      mainEntity: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "Person",
+      "@id": PERSON_ID,
+      name: "Casey Kelly-Ajbani",
+      // so searches for the name Casey worked under before still find the site
+      alternateName: "Casey Kelly",
+      url: HOME_URL,
+      description: DEFAULT_DESCRIPTION,
+      jobTitle: "Senior Software Engineer",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Denver",
+        addressRegion: "CO",
+        addressCountry: "US",
+      },
+      knowsAbout: [
+        "Web accessibility",
+        "Front-end development",
+        "Full-stack development",
+        "React",
+        "TypeScript",
+        "Next.js",
+        "Design systems",
+        "AI agents",
+      ],
+      sameAs: [
+        "https://github.com/CaseyKelly",
+        "https://www.linkedin.com/in/caseyjkelly",
+        "https://x.com/Caseyk819",
+      ],
+    },
   ],
 };
 
 export const meta = () => [
-  ...seo({
-    title: "Casey Kelly-Ajbani | Senior Software Engineer in Denver",
-    path: "/",
-  }),
-  { "script:ld+json": person },
+  ...seo({ title, path: "/" }),
+  { "script:ld+json": structuredData },
 ];
 
 export default function Home() {
@@ -305,9 +343,14 @@ export default function Home() {
       />
       <Sky />
       <div className="relative z-10 py-4 perspective-[900px] drop-shadow-[0_0_40px_rgba(165,180,252,0.35)]">
+        {/* The band of light that sweeps across the name once it has landed
+            is an ::after that draws data-shine, not a child element, so the
+            heading's text (what search engines index) is the name once. It uses
+            the letters' non-breaking space so the two line up */}
         <h1
           aria-label={name}
-          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap"
+          data-shine={name.replace(" ", "\u00a0")}
+          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {letters.map((char, position) => (
             <span
@@ -319,13 +362,6 @@ export default function Home() {
               {char}
             </span>
           ))}
-          {/* a band of light that sweeps across the name once it has landed */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 text-transparent [font-kerning:none] bg-clip-text bg-size-[250%_100%] bg-no-repeat bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] animate-shine motion-reduce:hidden text-shadow-none"
-          >
-            {name.replace(" ", " ")}
-          </span>
         </h1>
       </div>
       <p
