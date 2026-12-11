@@ -2,7 +2,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getPost, getPostSlugs, getPosts, parsePost } from "./posts.server";
+import {
+  getPost,
+  getPostSlugs,
+  getPosts,
+  hasPosts,
+  parsePost,
+} from "./posts.server";
 
 let dir: string;
 
@@ -52,6 +58,20 @@ describe("getPostSlugs", () => {
       );
     },
   );
+});
+
+describe("hasPosts", () => {
+  it("is false with no posts folder or an empty one", async () => {
+    expect(hasPosts(path.join(dir, "missing"))).toBe(false);
+    await writeFile(path.join(dir, ".gitkeep"), "");
+    expect(hasPosts(dir)).toBe(false);
+  });
+
+  it("is true once there's a post", async () => {
+    await post("first-post", valid);
+
+    expect(hasPosts(dir)).toBe(true);
+  });
 });
 
 describe("getPosts", () => {

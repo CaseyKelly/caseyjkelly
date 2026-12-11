@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { getPostSlugs } from "./lib/posts.server";
+import { hasPosts } from "./lib/posts.server";
 import { ErrorBoundary, links, loader } from "./root";
 
-vi.mock("./lib/posts.server", () => ({ getPostSlugs: vi.fn(() => []) }));
+vi.mock("./lib/posts.server", () => ({ hasPosts: vi.fn(() => false) }));
 
 // throws from the loader, where React Router turns a thrown data() into a
 // route error response, the way a missing page reaches the boundary
@@ -53,7 +53,7 @@ describe("root loader", () => {
   it("tells the nav whether there's a post to link to", () => {
     expect(loader()).toEqual({ hasPosts: false });
 
-    vi.mocked(getPostSlugs).mockReturnValue(["a-post"]);
+    vi.mocked(hasPosts).mockReturnValue(true);
     expect(loader()).toEqual({ hasPosts: true });
   });
 });

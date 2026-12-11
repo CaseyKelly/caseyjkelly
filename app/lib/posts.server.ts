@@ -47,6 +47,14 @@ export function getPostSlugs(dir = POSTS_DIR): string[] {
     });
 }
 
+/**
+ * Whether any post is published. The one place that decides whether the post
+ * route (app/routes.ts) and the Writing nav links (the root loader) exist.
+ */
+export function hasPosts(dir = POSTS_DIR): boolean {
+  return getPostSlugs(dir).length > 0;
+}
+
 /** Every post's metadata, newest first. Throws if any post is malformed. */
 export function getPosts(dir = POSTS_DIR): PostMeta[] {
   return getPostSlugs(dir)
