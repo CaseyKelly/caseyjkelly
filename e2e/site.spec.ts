@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./fixtures";
 
 const pages = ["/", "/projects", "/contact"];
+
+const vercelConfig: { redirects: { source: string; destination: string }[] } =
+  JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
 
 test.describe("whole site", () => {
   for (const path of pages) {
@@ -111,8 +115,20 @@ test.describe("whole site", () => {
       name: "Casey Kelly-Ajbani",
       alternateName: "Casey Kelly",
       url: "https://www.caseyjkelly.com",
-      sameAs: expect.arrayContaining(["https://github.com/CaseyKelly"]),
+      sameAs: [
+        "https://github.com/CaseyKelly",
+        "https://www.linkedin.com/in/caseyjkelly",
+        "https://x.com/Caseyk819",
+      ],
     });
+  });
+
+  test("redirects only to files the site serves", async ({ request }) => {
+    // serve doesn't apply vercel.json redirects, so request each destination
+    for (const { destination } of vercelConfig.redirects) {
+      const response = await request.get(destination);
+      expect(response.status(), destination).toBe(200);
+    }
   });
 
   test("returns a 404 for unknown pages", async ({ page }) => {

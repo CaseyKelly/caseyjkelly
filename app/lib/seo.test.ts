@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_URL, seo } from "./seo";
+import { SITE_URL, personJsonLd, seo } from "./seo";
 
 describe("seo", () => {
   it("builds the canonical and Open Graph URL from the page path", () => {
@@ -70,6 +70,37 @@ describe("seo", () => {
     expect(seo({ title: "x", path: "/" })).toContainEqual({
       name: "robots",
       content: "index, follow, max-image-preview:large",
+    });
+  });
+
+  it("credits Casey's X account on social cards", () => {
+    expect(seo({ title: "x", path: "/" })).toContainEqual({
+      name: "twitter:site",
+      content: "@Caseyk819",
+    });
+  });
+});
+
+describe("personJsonLd", () => {
+  it("describes Casey and every account elsewhere", () => {
+    expect(personJsonLd).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: "Casey Kelly-Ajbani",
+      alternateName: "Casey Kelly",
+      url: "https://www.caseyjkelly.com",
+      jobTitle: "Senior Software Engineer",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Denver",
+        addressRegion: "CO",
+        addressCountry: "US",
+      },
+      sameAs: [
+        "https://github.com/CaseyKelly",
+        "https://www.linkedin.com/in/caseyjkelly",
+        "https://x.com/Caseyk819",
+      ],
     });
   });
 });

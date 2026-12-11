@@ -18,7 +18,7 @@ test.describe("homepage", () => {
     await expect(nav.getByRole("link")).toHaveText([
       "Projects",
       "Resume",
-      "Github",
+      "GitHub",
       "LinkedIn",
       "Contact",
     ]);
@@ -26,7 +26,7 @@ test.describe("homepage", () => {
       "href",
       "/CaseyKellyAjbaniResume.pdf",
     );
-    await expect(nav.getByRole("link", { name: "Github" })).toHaveAttribute(
+    await expect(nav.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/CaseyKelly",
     );
