@@ -52,9 +52,9 @@ My personal website: a starfield you can play with, a name that leans toward you
 
 ```mermaid
 flowchart LR
-  A["app/routes/*.tsx"] -->|react-router build| B["Prerender<br/>/, /projects, /contact, /404"]
+  A["app/routes.ts"] -->|react-router build| B["Prerender<br/>every route + /404"]
   B --> C["build/client<br/>static HTML + assets"]
-  C -->|buildEnd| D["404.html"]
+  C -->|buildEnd| D["404.html<br/>sitemap.xml"]
   C --> E(("Vercel"))
   D --> E
   PR["Pull request<br/>(incl. Renovate)"] --> CI{"CI"}
@@ -89,9 +89,7 @@ Unit tests sit next to the code they test as `*.test.tsx`; components that rende
 
 ## ➕ Adding a page
 
-1. Add a route in `app/routes.ts`.
-2. List its path under `prerender` in `react-router.config.ts`.
-3. Add it to `public/sitemap.xml`.
+Add a route in `app/routes.ts` whose `meta` spreads `seo()` from `app/lib/seo.ts` with the page's path. The build prerenders it and lists it in `sitemap.xml`, and the e2e suite checks every page in that sitemap.
 
 ## 🎸 Also by me
 

@@ -21,8 +21,8 @@ For e2e in a sandbox with a preinstalled Chromium, set `PLAYWRIGHT_CHROMIUM_EXEC
 ## Things that aren't obvious
 
 - **There is no server.** `ssr: false` and every route is prerendered to static HTML (`react-router.config.ts`). Don't add `loader`/`action` code that needs a request at runtime, server-only modules, or API routes; they won't run on Vercel.
-- **Adding a page touches three files:** the route in `app/routes.ts`, its path in `prerender` in `react-router.config.ts`, and an entry in `public/sitemap.xml`. Give it a `meta` export that spreads `seo()` from `app/lib/seo.ts`; route meta replaces the root's, it doesn't merge.
-- **The 404 page** is prerendered at `/404` and moved to `build/client/404.html` by `buildEnd`, which is what Vercel serves for unknown paths. Keep `/404` in `prerender`.
+- **Adding a page is one route:** add it to `app/routes.ts` and give it a `meta` export that spreads `seo()` from `app/lib/seo.ts` with the page's own `path`; route meta replaces the root's, it doesn't merge. `prerender` and `sitemap.xml` are derived from `routes.ts` at build time (`react-router.config.ts`), and every page is in the sitemap unless its meta says `noindex`.
+- **The not-found page** (the `*` route) is prerendered at `/404` and moved to `build/client/404.html` by `buildEnd`, which is what Vercel serves for unknown paths. `getStaticPaths()` skips `*`, so `/404` is added to `prerender` by name; keep it there.
 - **E2E tests fail on any page error, console error, or failed asset request** (`e2e/fixtures.ts`). Import `test` from `./fixtures`, not `@playwright/test`. If a change logs to `console.error`, the e2e suite will catch it.
 - **Unit tests** live next to their code as `*.test.tsx`. Components that render a `<Link>` need `renderWithRouter()` from `app/test-utils.tsx`.
 

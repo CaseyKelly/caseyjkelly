@@ -1,9 +1,19 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./fixtures";
 
-const pages = ["/", "/projects", "/contact"];
+// Every indexed page, read from the sitemap the build generated rather than
+// kept here, so a page added to app/routes.ts gets these checks too
+const sitemap = readFileSync(
+  new URL("../build/client/sitemap.xml", import.meta.url),
+  "utf8",
+);
+const pages = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => ({
+  url,
+  path: new URL(url).pathname,
+}));
 
 test.describe("whole site", () => {
-  for (const path of pages) {
+  for (const { path } of pages) {
     test(`${path} fits the viewport without sideways scrolling`, async ({
       page,
     }) => {
@@ -54,26 +64,46 @@ test.describe("whole site", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
 
-  for (const path of pages) {
-    test(`${path} has exactly one canonical URL`, async ({ page }) => {
-      await page.goto(path);
+  for (const { path, url } of pages) {
+    // a page missing from the prerender gets 404.html (or, for /projects, a
+    // listing of public/projects/), which still looks right once it hydrates
+    test(`${path} is served as its own page with one canonical URL`, async ({
+      page,
+    }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
 
       const canonical = page.locator('link[rel="canonical"]');
       await expect(canonical).toHaveCount(1);
-      await expect(canonical).toHaveAttribute(
-        "href",
-        `https://www.caseyjkelly.com${path}`,
-      );
+      await expect(canonical).toHaveAttribute("href", url);
     });
   }
 
-  test("lists every page in the sitemap", async ({ request }) => {
+  test("serves a sitemap that lists the home page", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
 
     expect(response.status()).toBe(200);
-    const body = await response.text();
-    for (const path of pages) {
-      expect(body).toContain(`<loc>https://www.caseyjkelly.com${path}</loc>`);
+    expect(await response.text()).toBe(sitemap);
+    expect(pages.map((p) => p.path)).toContain("/");
+  });
+
+  test("links only to pages in the sitemap", async ({ page, baseURL }) => {
+    const listed = pages.map((p) => p.path);
+
+    for (const { path } of pages) {
+      await page.goto(path);
+      const hrefs = await page
+        .locator("a[href]")
+        .evaluateAll((links) =>
+          links.map((a) => (a as HTMLAnchorElement).href),
+        );
+
+      for (const href of hrefs) {
+        const { origin, pathname } = new URL(href);
+        if (origin !== new URL(baseURL!).origin) continue; // another site
+        if (/\.\w+$/.test(pathname)) continue; // a file, such as the résumé
+        expect(listed, `${path} links to ${pathname}`).toContain(pathname);
+      }
     }
   });
 
