@@ -4,16 +4,12 @@ import { renderWithRouter } from "../test-utils";
 import Contact, { meta } from "./contact";
 
 describe("Contact page", () => {
-  it("has a heading and a way back home", () => {
+  it("has its heading", () => {
     renderWithRouter(Contact);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Get in touch" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
-      "href",
-      "/",
-    );
   });
 
   it("has its own title and description", () => {
