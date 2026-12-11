@@ -52,9 +52,9 @@ My personal website: a starfield you can play with, a name that leans toward you
 
 ```mermaid
 flowchart LR
-  A["app/routes/*.tsx"] -->|react-router build| B["Prerender<br/>/, /projects, /contact, /404"]
+  A["app/routes/*.tsx<br/>posts/*.md"] -->|react-router build| B["Prerender<br/>/, /projects, /contact,<br/>/writing, each post, /404"]
   B --> C["build/client<br/>static HTML + assets"]
-  C -->|buildEnd| D["404.html"]
+  C -->|buildEnd| D["404.html<br/>rss.xml, sitemap.xml"]
   C --> E(("Vercel"))
   D --> E
   PR["Pull request<br/>(incl. Renovate)"] --> CI{"CI"}
@@ -92,6 +92,25 @@ Unit tests sit next to the code they test as `*.test.tsx`; components that rende
 1. Add a route in `app/routes.ts`.
 2. List its path under `prerender` in `react-router.config.ts`.
 3. Add it to `public/sitemap.xml`.
+
+## ✍️ Publishing a post
+
+Add a Markdown file to `posts/`. Its name is its URL: `posts/my-first-post.md` is published at `/writing/my-first-post`, so use lowercase letters, digits and hyphens.
+
+```md
+---
+title: What I learned shipping X
+description: One or two sentences for search results, link previews and the feed.
+date: 2026-12-10
+updated: 2026-12-12 # optional: the date of a meaningful revision
+---
+
+The post, in Markdown. Start headings at `##`, since the title is the page's `h1`.
+```
+
+The build does the rest: it prerenders the post, lists it newest first at `/writing`, adds it to `rss.xml` and to `sitemap.xml` with its date, and gives it `BlogPosting` structured data. A post with a bad file name or missing frontmatter fails the build with a message naming the file.
+
+Until the first post exists, `/writing` shows an empty state marked `noindex`, stays out of the sitemap, and no nav links to it. The first post turns all of that on. With `npm run dev` running, restart it after adding the first post: the post route is only registered once there's a post (see `app/routes.ts`).
 
 ## 🎸 Also by me
 

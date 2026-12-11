@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { createRoutesStub, data } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { ErrorBoundary } from "./root";
+import { getPostSlugs } from "./lib/posts.server";
+import { ErrorBoundary, links, loader } from "./root";
+
+vi.mock("./lib/posts.server", () => ({ getPostSlugs: vi.fn(() => []) }));
 
 // throws from the loader, where React Router turns a thrown data() into a
 // route error response, the way a missing page reaches the boundary
@@ -43,5 +46,25 @@ describe("root ErrorBoundary", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("boom")).not.toBeInTheDocument();
     expect(consoleError).toHaveBeenCalledWith(error);
+  });
+});
+
+describe("root loader", () => {
+  it("tells the nav whether there's a post to link to", () => {
+    expect(loader()).toEqual({ hasPosts: false });
+
+    vi.mocked(getPostSlugs).mockReturnValue(["a-post"]);
+    expect(loader()).toEqual({ hasPosts: true });
+  });
+});
+
+describe("root links", () => {
+  it("points browsers and feed readers at the RSS feed from every page", () => {
+    expect(links()).toContainEqual({
+      rel: "alternate",
+      type: "application/rss+xml",
+      title: "Casey Kelly-Ajbani",
+      href: "/rss.xml",
+    });
   });
 });

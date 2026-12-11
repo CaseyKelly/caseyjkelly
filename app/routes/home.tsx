@@ -4,12 +4,28 @@ import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
+import { WRITING_PATH } from "../lib/posts";
 import { SITE_URL, seo } from "../lib/seo";
+import { useHasPosts } from "../lib/use-has-posts";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
 
-const navigation = [
-  { name: "Projects", href: "/projects", prefetch: "render" as const },
+interface NavItem {
+  name: string;
+  href: string;
+  target?: string;
+  reloadDocument?: boolean;
+  prefetch?: "render";
+}
+
+const writing: NavItem = {
+  name: "Writing",
+  href: WRITING_PATH,
+  prefetch: "render",
+};
+
+const navigation: NavItem[] = [
+  { name: "Projects", href: "/projects", prefetch: "render" },
   {
     name: "Resume",
     href: "/CaseyKellyAjbaniResume.pdf",
@@ -23,7 +39,7 @@ const navigation = [
     href: "https://www.linkedin.com/in/caseyjkelly",
     target: "_blank",
   },
-  { name: "Contact", href: "/contact", prefetch: "render" as const },
+  { name: "Contact", href: "/contact", prefetch: "render" },
 ];
 
 const name = "casey kelly-ajbani";
@@ -81,6 +97,10 @@ export const meta = () => [
 
 export default function Home() {
   const scope = useRef<HTMLElement>(null);
+  // Writing sits next to Projects once there's a post to read
+  const navItems = useHasPosts()
+    ? [navigation[0], writing, ...navigation.slice(1)]
+    : navigation;
 
   useGSAP(
     () => {
@@ -283,7 +303,7 @@ export default function Home() {
     >
       <nav aria-label="Primary" className="my-16">
         <ul className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 px-4">
-          {navigation.map((item) => (
+          {navItems.map((item) => (
             <li key={item.href} data-nav-item className="intro-hidden">
               <Link
                 to={item.href}

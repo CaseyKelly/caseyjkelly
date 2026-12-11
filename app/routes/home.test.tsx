@@ -38,6 +38,32 @@ describe("Home page", () => {
     expect(within(nav).getAllByRole("link")).toHaveLength(5);
   });
 
+  it("links to Writing, after Projects, once there's a post", async () => {
+    renderWithRouter(Home, "/", { rootData: { hasPosts: true } });
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Projects",
+      "Writing",
+      "Resume",
+      "Github",
+      "LinkedIn",
+      "Contact",
+    ]);
+    expect(links[1]).toHaveAttribute("href", "/writing");
+    expect(links[1]).not.toHaveAttribute("target");
+  });
+
+  it("leaves Writing out while there are no posts", async () => {
+    renderWithRouter(Home, "/", { rootData: { hasPosts: false } });
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+
+    expect(
+      within(nav).queryByRole("link", { name: "Writing" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("is titled with Casey's name and canonical at the site root", () => {
     expect(meta()).toEqual(
       expect.arrayContaining([

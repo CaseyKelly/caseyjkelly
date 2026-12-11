@@ -1,3 +1,4 @@
+import { getPosts } from "../app/lib/posts.server";
 import { expect, test } from "./fixtures";
 
 test.describe("homepage", () => {
@@ -17,6 +18,8 @@ test.describe("homepage", () => {
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.getByRole("link")).toHaveText([
       "Projects",
+      // linked once there's a post to read
+      ...(getPosts().length > 0 ? ["Writing"] : []),
       "Resume",
       "Github",
       "LinkedIn",
