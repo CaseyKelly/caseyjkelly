@@ -13,6 +13,30 @@ describe("Navigation", () => {
     );
   });
 
+  it("has no Writing link until there's a post", () => {
+    renderWithRouter(Navigation);
+
+    expect(
+      screen.queryByRole("link", { name: "Writing" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("links to Writing once there's a post", async () => {
+    renderWithRouter(Navigation, "/projects", { rootData: { hasPosts: true } });
+
+    const link = await screen.findByRole("link", { name: "Writing" });
+    expect(link).toHaveAttribute("href", "/writing");
+    expect(link).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks the Writing link as the current page on /writing only", async () => {
+    renderWithRouter(Navigation, "/writing", { rootData: { hasPosts: true } });
+
+    expect(
+      await screen.findByRole("link", { name: "Writing" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
   it("adds a backdrop once the header scrolls out of view", () => {
     type Report = (entries: Partial<IntersectionObserverEntry>[]) => void;
     let report: Report = () => {};
