@@ -31,3 +31,17 @@ For e2e in a sandbox with a preinstalled Chromium, set `PLAYWRIGHT_CHROMIUM_EXEC
 - Match the surrounding code: function components, Tailwind utility classes, `lucide-react` for icons, `motion` (import from `motion/react`) for animation.
 - Static assets go in `public/`. Project images ship as `.webp` with a `-640` variant for small screens.
 - Dependency updates come from Renovate (`renovate.json`); don't bump versions by hand unless that's the task.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for `CaseyKelly/caseyjkelly`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels, unrenamed: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root, created only when needed. See `docs/agents/domain.md`.
