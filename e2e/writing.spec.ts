@@ -8,7 +8,10 @@ import { expect, test } from "./fixtures";
 // post is published, then the checks for every post.
 const posts = getPosts();
 const SITE = "https://www.caseyjkelly.com";
-const pages = [WRITING_PATH, ...posts.map((post) => postPath(post.slug))];
+// site.spec.ts runs these page checks on everything in the sitemap, which
+// covers the writing pages once there's a post. Until then /writing is noindex
+// and so not in the sitemap, and is checked here instead.
+const pages = posts.length > 0 ? [] : [WRITING_PATH];
 
 /** The browser XML parser's error for `xml`, or null if it's well-formed. */
 async function parseError(page: Page, xml: string): Promise<string | null> {

@@ -1,9 +1,8 @@
 import { WRITING_PATH, lastModified, postPath, type PostMeta } from "./posts";
 import { SITE_URL } from "./seo";
 
-// The machine-readable lists of posts that buildEnd in react-router.config.ts
-// writes into build/client: the RSS feed, and the writing pages' entries in
-// sitemap.xml.
+// What buildEnd in react-router.config.ts needs to tell machines about posts:
+// the RSS feed, and the dates of the writing pages in sitemap.xml.
 
 export const RSS_PATH = "/rss.xml";
 export const FEED_TITLE = "Casey Kelly-Ajbani";
@@ -48,40 +47,18 @@ export function rss(posts: PostMeta[]): string {
   ].join("\n");
 }
 
-export interface SitemapEntry {
-  /** Absolute URL */
-  loc: string;
-  /** YYYY-MM-DD */
-  lastmod?: string;
-}
-
 /**
- * Sitemap entries for /writing and every post. None while there are no
- * posts: the empty index is kept out of search results until it has some.
+ * When /writing and each post last changed, by path, for sitemap.xml. The
+ * index changes whenever any post does.
  */
-export function writingSitemapEntries(posts: PostMeta[]): SitemapEntry[] {
-  if (posts.length === 0) return [];
-  return [
-    {
-      loc: SITE_URL + WRITING_PATH,
-      lastmod: newest(posts.map(lastModified)),
-    },
-    ...posts.map((post) => ({
-      loc: SITE_URL + postPath(post.slug),
-      lastmod: lastModified(post),
-    })),
-  ];
-}
-
-/** Adds `entries` to the end of a sitemap.xml document. */
-export function addToSitemap(xml: string, entries: SitemapEntry[]): string {
-  const end = xml.lastIndexOf("</urlset>");
-  if (end === -1) throw new Error("sitemap.xml has no closing </urlset>");
-  const urls = entries.map(
-    ({ loc, lastmod }) =>
-      `  <url><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>\n`,
-  );
-  return xml.slice(0, end) + urls.join("") + xml.slice(end);
+export function writingLastmod(posts: PostMeta[]): Record<string, string> {
+  if (posts.length === 0) return {};
+  return {
+    [WRITING_PATH]: newest(posts.map(lastModified)),
+    ...Object.fromEntries(
+      posts.map((post) => [postPath(post.slug), lastModified(post)]),
+    ),
+  };
 }
 
 function newest(dates: string[]): string {

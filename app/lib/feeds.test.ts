@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addToSitemap, rss, writingSitemapEntries } from "./feeds";
+import { rss, writingLastmod } from "./feeds";
 import type { PostMeta } from "./posts";
 
 const newer: PostMeta = {
@@ -74,59 +74,16 @@ describe("rss", () => {
   });
 });
 
-describe("writingSitemapEntries", () => {
-  it("lists nothing while there are no posts", () => {
-    expect(writingSitemapEntries([])).toEqual([]);
+describe("writingLastmod", () => {
+  it("has no dates while there are no posts", () => {
+    expect(writingLastmod([])).toEqual({});
   });
 
-  it("lists the writing index and every post with when it last changed", () => {
-    expect(writingSitemapEntries([newer, older])).toEqual([
-      { loc: "https://www.caseyjkelly.com/writing", lastmod: "2026-12-05" },
-      {
-        loc: "https://www.caseyjkelly.com/writing/newer-post",
-        lastmod: "2026-12-05",
-      },
-      {
-        loc: "https://www.caseyjkelly.com/writing/older-post",
-        lastmod: "2026-11-02",
-      },
-    ]);
-  });
-});
-
-describe("addToSitemap", () => {
-  const sitemap = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    "  <url><loc>https://example.com/</loc></url>",
-    "</urlset>",
-    "",
-  ].join("\n");
-
-  it("adds entries after the existing ones", () => {
-    expect(
-      addToSitemap(sitemap, [
-        { loc: "https://example.com/a", lastmod: "2026-12-01" },
-        { loc: "https://example.com/b" },
-      ]),
-    ).toBe(
-      [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        "  <url><loc>https://example.com/</loc></url>",
-        "  <url><loc>https://example.com/a</loc><lastmod>2026-12-01</lastmod></url>",
-        "  <url><loc>https://example.com/b</loc></url>",
-        "</urlset>",
-        "",
-      ].join("\n"),
-    );
-  });
-
-  it("leaves the sitemap as it was when there's nothing to add", () => {
-    expect(addToSitemap(sitemap, [])).toBe(sitemap);
-  });
-
-  it("fails on a sitemap it can't add to", () => {
-    expect(() => addToSitemap("<urlset>", [])).toThrow("</urlset>");
+  it("dates each post by its last change, and the index by the newest", () => {
+    expect(writingLastmod([newer, older])).toEqual({
+      "/writing": "2026-12-05",
+      "/writing/newer-post": "2026-12-05",
+      "/writing/older-post": "2026-11-02",
+    });
   });
 });
