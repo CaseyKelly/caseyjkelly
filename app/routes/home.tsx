@@ -5,16 +5,13 @@ import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
 import { WRITING_PATH } from "../lib/posts";
-import {
-  DEFAULT_DESCRIPTION,
-  PERSON_ID,
-  SITE_NAME,
-  SITE_URL,
-  seo,
-} from "../lib/seo";
+import { profile } from "../lib/profile";
+import { PERSON_ID, SITE_NAME, SITE_URL, personJsonLd, seo } from "../lib/seo";
 import { useHasPosts } from "../lib/use-has-posts";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
+
+const { github, linkedin } = profile.accounts;
 
 interface NavItem {
   name: string;
@@ -39,16 +36,12 @@ const navigation: NavItem[] = [
     // a file, not a route: load it with a normal browser request
     reloadDocument: true,
   },
-  { name: "Github", href: "https://github.com/CaseyKelly", target: "_blank" },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/caseyjkelly",
-    target: "_blank",
-  },
+  { name: github.name, href: github.url, target: "_blank" },
+  { name: linkedin.name, href: linkedin.url, target: "_blank" },
   { name: "Contact", href: "/contact", prefetch: "render" },
 ];
 
-const name = "casey kelly-ajbani";
+const name = profile.name.toLowerCase();
 // a plain space would collapse to nothing in its own inline-block span, so
 // the gap between the names is a non-breaking space
 const letters = Array.from(name, (char) => (char === " " ? "\u00a0" : char));
@@ -79,8 +72,8 @@ const HOME_URL = `${SITE_URL}/`;
 const WEBSITE_ID = `${HOME_URL}#website`;
 
 // Linked data for search engines: the site's name (shown in results instead
-// of the domain), this page as Casey's profile, and Casey as a Person tied
-// to their other profiles
+// of the domain), this page as Casey's profile page, and Casey as a Person
+// tied to their accounts elsewhere
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
@@ -99,37 +92,7 @@ const structuredData = {
       isPartOf: { "@id": WEBSITE_ID },
       mainEntity: { "@id": PERSON_ID },
     },
-    {
-      "@type": "Person",
-      "@id": PERSON_ID,
-      name: "Casey Kelly-Ajbani",
-      // so searches for the name Casey worked under before still find the site
-      alternateName: "Casey Kelly",
-      url: HOME_URL,
-      description: DEFAULT_DESCRIPTION,
-      jobTitle: "Senior Software Engineer",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Denver",
-        addressRegion: "CO",
-        addressCountry: "US",
-      },
-      knowsAbout: [
-        "Web accessibility",
-        "Front-end development",
-        "Full-stack development",
-        "React",
-        "TypeScript",
-        "Next.js",
-        "Design systems",
-        "AI agents",
-      ],
-      sameAs: [
-        "https://github.com/CaseyKelly",
-        "https://www.linkedin.com/in/caseyjkelly",
-        "https://x.com/Caseyk819",
-      ],
-    },
+    personJsonLd,
   ],
 };
 

@@ -25,7 +25,7 @@ test.describe("contact page", () => {
     );
     await expect(linkedin).toHaveAttribute("target", "_blank");
 
-    const github = page.getByRole("link", { name: /Github/ });
+    const github = page.getByRole("link", { name: /GitHub/ });
     await expect(github).toHaveAttribute(
       "href",
       "https://github.com/CaseyKelly",

@@ -48,7 +48,7 @@ describe("Home page", () => {
   it.each([
     ["Projects", "/projects", null],
     ["Resume", "/CaseyKellyAjbaniResume.pdf", "_blank"],
-    ["Github", "https://github.com/CaseyKelly", "_blank"],
+    ["GitHub", "https://github.com/CaseyKelly", "_blank"],
     ["LinkedIn", "https://www.linkedin.com/in/caseyjkelly", "_blank"],
     ["Contact", "/contact", null],
   ])("links to %s", (name, href, target) => {
@@ -80,7 +80,7 @@ describe("Home page", () => {
       "Projects",
       "Writing",
       "Resume",
-      "Github",
+      "GitHub",
       "LinkedIn",
       "Contact",
     ]);
