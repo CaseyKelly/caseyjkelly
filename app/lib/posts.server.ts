@@ -48,8 +48,8 @@ export function getPostSlugs(dir = POSTS_DIR): string[] {
 }
 
 /**
- * Whether any post is published. The one place that decides whether the post
- * route (app/routes.ts) and the Writing nav links (the root loader) exist.
+ * Whether any post is published, which decides whether the nav links to
+ * /writing (the root loader).
  */
 export function hasPosts(dir = POSTS_DIR): boolean {
   return getPostSlugs(dir).length > 0;

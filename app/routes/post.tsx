@@ -18,10 +18,11 @@ import {
 import { getPost } from "../lib/posts.server";
 import { PERSON_ID, SITE_URL, seo } from "../lib/seo";
 
-// Runs at build time for each post in posts/ (see prerender in
-// react-router.config.ts); any other slug only reaches it in dev
-export function loader({ params }: LoaderFunctionArgs) {
-  const post = getPost(params.slug ?? "");
+// Runs at build time for each post in posts/. Every post has its own route
+// (see app/routes.ts), so the slug is the end of the route's path.
+export function loader({ pattern }: LoaderFunctionArgs) {
+  const post = getPost(pattern.split("/").at(-1) ?? "");
+  // only in dev, for a post deleted since the server started
   if (!post) throw data(null, { status: 404 });
   return { post };
 }

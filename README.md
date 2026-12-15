@@ -108,7 +108,9 @@ The post, in Markdown. Start headings at `##`, since the title is the page's `h1
 
 The build does the rest: it prerenders the post, lists it newest first at `/writing`, adds it to `rss.xml` and to `sitemap.xml` with its date, and gives it `BlogPosting` structured data. A post with a bad file name or missing frontmatter fails the build with a message naming the file.
 
-Until the first post exists, `/writing` shows an empty state marked `noindex`, stays out of the sitemap, and no nav links to it. The first post turns all of that on. With `npm run dev` running, restart it after adding the first post: the post route is only registered once there's a post (see `app/routes.ts`).
+Until the first post exists, `/writing` shows an empty state marked `noindex`, stays out of the sitemap, and no nav links to it. The first post turns all of that on.
+
+With `npm run dev` running, restart it after adding a post: each post's route is registered when the server starts (see `app/routes.ts`).
 
 ## 🎸 Also by me
 

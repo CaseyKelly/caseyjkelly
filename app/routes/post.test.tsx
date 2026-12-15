@@ -29,10 +29,10 @@ const jsonLd = (tags: MetaDescriptor[] | undefined) =>
   tags?.find((tag) => "script:ld+json" in tag)?.["script:ld+json" as never];
 
 const load = (slug: string) =>
-  loader({ params: { slug } } as unknown as LoaderFunctionArgs);
+  loader({ pattern: `/writing/${slug}` } as LoaderFunctionArgs);
 
 describe("Post page", () => {
-  it("loads the post named in the URL", () => {
+  it("loads the post its route is for", () => {
     vi.mocked(getPost).mockReturnValue(post);
 
     expect(load("a-post")).toEqual({ post });
@@ -43,7 +43,7 @@ describe("Post page", () => {
     vi.mocked(getPost).mockReturnValue(undefined);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const Stub = createRoutesStub([
-      { path: "/writing/:slug", loader, Component: Post, ErrorBoundary },
+      { path: "/writing/no-such-post", loader, Component: Post, ErrorBoundary },
     ]);
 
     render(<Stub initialEntries={["/writing/no-such-post"]} />);
