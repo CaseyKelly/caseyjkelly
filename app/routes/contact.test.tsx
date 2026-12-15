@@ -19,7 +19,7 @@ describe("Contact page", () => {
   it("has its own title and description", () => {
     expect(meta()).toEqual(
       expect.arrayContaining([
-        { title: "Contact | caseyjkelly.com" },
+        { title: "Contact | Casey Kelly-Ajbani" },
         {
           name: "description",
           content:

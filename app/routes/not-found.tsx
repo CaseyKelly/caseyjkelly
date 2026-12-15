@@ -1,7 +1,7 @@
 import { StatusPage } from "../components/status-page";
 
 export const meta = () => [
-  { title: "Page not found | caseyjkelly.com" },
+  { title: "Page not found | Casey Kelly-Ajbani" },
   { name: "robots", content: "noindex" },
 ];
 
