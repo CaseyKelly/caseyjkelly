@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithRouter } from "../test-utils";
 import Home, { meta } from "./home";
 
@@ -123,5 +123,40 @@ describe("Home page", () => {
 
     const tagline = screen.getByText("accessible interfaces").closest("p");
     expect(tagline).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("Home intro", () => {
+  // the matchMedia stub in vitest.setup.ts matches nothing, which would skip
+  // the intro; match every query so it runs with motion allowed and a fine pointer
+  beforeEach(() => {
+    const inert = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...inert(query),
+      matches: true,
+    }));
+  });
+
+  it("finds every element it animates", () => {
+    const warn = vi.spyOn(console, "warn");
+
+    renderWithRouter(Home);
+
+    const gsapWarnings = warn.mock.calls
+      .map(([message]) => String(message))
+      .filter((message) => message.startsWith("GSAP"));
+    expect(gsapWarnings).toEqual([]);
+  });
+
+  it("takes over every hidden part of the hero from the CSS fallback", () => {
+    const { container } = renderWithRouter(Home);
+
+    // anything left on the fallback means the intro never reveals it
+    const leftBehind = Array.from(
+      container.querySelectorAll<HTMLElement>(".intro-hidden"),
+    )
+      .filter((element) => element.style.animation !== "none")
+      .map((element) => element.outerHTML.slice(0, 80));
+    expect(leftBehind).toEqual([]);
   });
 });
