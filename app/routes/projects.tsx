@@ -1,11 +1,10 @@
 import { Link } from "react-router";
-import { Navigation } from "../components/nav";
 import {
   describeProjects,
   ProjectList,
   type Project,
 } from "../components/project-list";
-import Sky from "../components/sky";
+import { SubPageShell } from "../components/sub-page-shell";
 import { seo } from "../lib/seo";
 
 export const meta = () =>
@@ -138,15 +137,8 @@ const projects: Project[] = [
 
 export default function Projects() {
   return (
-    <main className="relative isolate min-h-dvh overflow-hidden bg-linear-to-tl from-black via-zinc-600/20 to-black">
-      <Sky className="opacity-70" />
-      <Navigation />
-      <div className="container flex flex-col items-center justify-center min-h-dvh px-4 py-20 mx-auto">
-        <h1 className="mb-10 text-3xl text-center text-white opacity-0 font-display sm:text-4xl md:mb-14 animate-fade-up motion-reduce:animate-none motion-reduce:opacity-100">
-          Projects
-        </h1>
-        <ProjectList projects={projects} />
-      </div>
-    </main>
+    <SubPageShell heading="Projects">
+      <ProjectList projects={projects} />
+    </SubPageShell>
   );
 }

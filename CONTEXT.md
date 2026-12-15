@@ -44,6 +44,20 @@ _Avoid_: entrance, reveal
 The one-paragraph description of Casey at the foot of the hero.
 _Avoid_: summary (on its own, that's a Project's), intro, bio, blurb
 
+### Sub-pages
+
+**Sub-page**:
+Any page other than Home, such as Projects, Contact or a post.
+_Avoid_: inner page, secondary page, subpage
+
+**Sub-page shell**:
+The look Projects and Contact share, and the not-found page and error page borrow: the dimmed sky behind, an arrow back to Home, and one heading that rises into place above centred content. Writing and posts are laid out for reading instead.
+_Avoid_: layout, chrome, template, frame
+
+**Error page**:
+What shows in place of a page when that page breaks: a heading, a short message and a link back to Home. It borrows the sub-page shell, as the not-found page does.
+_Avoid_: crash page, 500 page
+
 ### Projects
 
 **Project**:
