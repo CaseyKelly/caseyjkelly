@@ -4,12 +4,34 @@ import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
-import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, seo } from "../lib/seo";
+import { WRITING_PATH } from "../lib/posts";
+import {
+  DEFAULT_DESCRIPTION,
+  PERSON_ID,
+  SITE_NAME,
+  SITE_URL,
+  seo,
+} from "../lib/seo";
+import { useHasPosts } from "../lib/use-has-posts";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
 
-const navigation = [
-  { name: "Projects", href: "/projects", prefetch: "render" as const },
+interface NavItem {
+  name: string;
+  href: string;
+  target?: string;
+  reloadDocument?: boolean;
+  prefetch?: "render";
+}
+
+const writing: NavItem = {
+  name: "Writing",
+  href: WRITING_PATH,
+  prefetch: "render",
+};
+
+const navigation: NavItem[] = [
+  { name: "Projects", href: "/projects", prefetch: "render" },
   {
     name: "Resume",
     href: "/CaseyKellyAjbaniResume.pdf",
@@ -23,7 +45,7 @@ const navigation = [
     href: "https://www.linkedin.com/in/caseyjkelly",
     target: "_blank",
   },
-  { name: "Contact", href: "/contact", prefetch: "render" as const },
+  { name: "Contact", href: "/contact", prefetch: "render" },
 ];
 
 const name = "casey kelly-ajbani";
@@ -54,7 +76,6 @@ const MAGNET_STRENGTH = 0.35;
 
 const title = "Casey Kelly-Ajbani | Senior Software Engineer in Denver";
 const HOME_URL = `${SITE_URL}/`;
-const PERSON_ID = `${HOME_URL}#person`;
 const WEBSITE_ID = `${HOME_URL}#website`;
 
 // Linked data for search engines: the site's name (shown in results instead
@@ -119,6 +140,10 @@ export const meta = () => [
 
 export default function Home() {
   const scope = useRef<HTMLElement>(null);
+  // Writing sits next to Projects once there's a post to read
+  const navItems = useHasPosts()
+    ? [navigation[0], writing, ...navigation.slice(1)]
+    : navigation;
 
   useGSAP(
     () => {
@@ -321,7 +346,7 @@ export default function Home() {
     >
       <nav aria-label="Primary" className="my-16">
         <ul className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 px-4">
-          {navigation.map((item) => (
+          {navItems.map((item) => (
             <li key={item.href} data-nav-item className="intro-hidden">
               <Link
                 to={item.href}

@@ -7,8 +7,12 @@ Casey Kelly-Ajbani's personal site: a handful of static pages about Casey's work
 ### Pages
 
 **Page**:
-A URL on the site with content of its own, such as Home, Projects or Contact. Each page is declared once, as a route, and published as its own HTML document.
+A URL on the site with content of its own, such as Home, Projects or Contact. Each page is declared once, as a route (or, for a post, as a file), and published as its own HTML document.
 _Avoid_: route (the code that declares a page), screen, view
+
+**Post**:
+A dated piece of writing by Casey, published as a page of its own and listed on the Writing page.
+_Avoid_: article, blog post, entry
 
 **Indexed page**:
 A page that search engines may index, and so one the sitemap lists. Every page is indexed unless its own HTML tells search engines not to index it.
