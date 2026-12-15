@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_URL, personJsonLd, seo } from "./seo";
+import { DEFAULT_DESCRIPTION, SITE_URL, personJsonLd, seo } from "./seo";
 
 describe("seo", () => {
   it("builds the canonical and Open Graph URL from the page path", () => {
@@ -25,7 +25,20 @@ describe("seo", () => {
 
     expect(tags).toContainEqual({
       name: "description",
-      content: expect.stringMatching(/^Senior software engineer in Denver/),
+      content: expect.stringMatching(
+        /^Casey Kelly-Ajbani is a senior software engineer in Denver/,
+      ),
+    });
+  });
+
+  it("keeps the default description short enough to show in full", () => {
+    expect(DEFAULT_DESCRIPTION.length).toBeLessThanOrEqual(160);
+  });
+
+  it("names the site after Casey rather than the domain", () => {
+    expect(seo({ title: "x", path: "/" })).toContainEqual({
+      property: "og:site_name",
+      content: "Casey Kelly-Ajbani",
     });
   });
 
@@ -83,12 +96,12 @@ describe("seo", () => {
 
 describe("personJsonLd", () => {
   it("describes Casey and every account elsewhere", () => {
-    expect(personJsonLd).toEqual({
-      "@context": "https://schema.org",
+    expect(personJsonLd).toMatchObject({
       "@type": "Person",
+      "@id": "https://www.caseyjkelly.com/#person",
       name: "Casey Kelly-Ajbani",
       alternateName: "Casey Kelly",
-      url: "https://www.caseyjkelly.com",
+      url: "https://www.caseyjkelly.com/",
       jobTitle: "Senior Software Engineer",
       address: {
         "@type": "PostalAddress",

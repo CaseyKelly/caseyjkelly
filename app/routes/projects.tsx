@@ -9,7 +9,7 @@ import { seo } from "../lib/seo";
 
 export const meta = () =>
   seo({
-    title: "Projects | caseyjkelly.com",
+    title: "Projects | Casey Kelly-Ajbani",
     path: "/projects",
     description:
       "Projects by Casey Kelly-Ajbani: FantasyPhish, a fantasy game for Phish tours; Curbcut, an AI agent that fixes accessibility bugs, in progress; Kelso Kelly Music, a musician's site that syncs from Google Calendar and Drive; and this site.",

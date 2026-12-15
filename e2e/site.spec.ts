@@ -46,7 +46,11 @@ test.describe("whole site", () => {
 
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      /Senior software engineer in Denver, CO/,
+      /^Casey Kelly-Ajbani is a senior software engineer in Denver, CO/,
+    );
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+      "content",
+      "Casey Kelly-Ajbani",
     );
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
@@ -133,22 +137,32 @@ test.describe("whole site", () => {
     expect(response.headers()["content-type"]).toContain("image/png");
   });
 
-  test("describes Casey as a Person for search engines", async ({ page }) => {
+  test("describes the site and Casey as linked data", async ({ page }) => {
     await page.goto("/");
 
     const json = await page
       .locator('script[type="application/ld+json"]')
       .textContent();
-    expect(JSON.parse(json ?? "")).toMatchObject({
-      "@type": "Person",
+    const graph: Record<string, unknown>[] = JSON.parse(json ?? "")["@graph"];
+    const byType = (type: string) => graph.find((n) => n["@type"] === type);
+
+    // Google takes the site name shown in results from the WebSite node
+    expect(byType("WebSite")).toMatchObject({
+      name: "Casey Kelly-Ajbani",
+      url: "https://www.caseyjkelly.com/",
+    });
+    expect(byType("Person")).toMatchObject({
       name: "Casey Kelly-Ajbani",
       alternateName: "Casey Kelly",
-      url: "https://www.caseyjkelly.com",
+      url: "https://www.caseyjkelly.com/",
       sameAs: [
         "https://github.com/CaseyKelly",
         "https://www.linkedin.com/in/caseyjkelly",
         "https://x.com/Caseyk819",
       ],
+    });
+    expect(byType("ProfilePage")).toMatchObject({
+      mainEntity: { "@id": byType("Person")?.["@id"] },
     });
   });
 
@@ -164,7 +178,7 @@ test.describe("whole site", () => {
     const response = await page.goto("/does-not-exist/at/all");
 
     expect(response?.status()).toBe(404);
-    await expect(page).toHaveTitle("Page not found | caseyjkelly.com");
+    await expect(page).toHaveTitle("Page not found | Casey Kelly-Ajbani");
     await expect(
       page.getByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeVisible();

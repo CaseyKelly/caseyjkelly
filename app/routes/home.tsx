@@ -5,7 +5,7 @@ import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
 import { profile } from "../lib/profile";
-import { personJsonLd, seo } from "../lib/seo";
+import { SITE_NAME, SITE_URL, personJsonLd, seo } from "../lib/seo";
 
 gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
 
@@ -26,7 +26,9 @@ const navigation = [
 ];
 
 const name = profile.name.toLowerCase();
-const letters = Array.from(name, (char) => (char === " " ? " " : char));
+// a plain space would collapse to nothing in its own inline-block span, so
+// the gap between the names is a non-breaking space
+const letters = Array.from(name, (char) => (char === " " ? "\u00a0" : char));
 
 // cycled through by the terminal-style tagline under the name
 const specialties = [
@@ -49,12 +51,39 @@ const MAX_LIFT = 18;
 // share of the cursor's offset that a nav link follows
 const MAGNET_STRENGTH = 0.35;
 
+const title = "Casey Kelly-Ajbani | Senior Software Engineer in Denver";
+const HOME_URL = `${SITE_URL}/`;
+const WEBSITE_ID = `${HOME_URL}#website`;
+const PERSON_ID = personJsonLd["@id"];
+
+// Linked data for search engines: the site's name (shown in results instead
+// of the domain), this page as Casey's profile page, and Casey as a Person
+// tied to their accounts elsewhere
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": WEBSITE_ID,
+      url: HOME_URL,
+      name: SITE_NAME,
+      alternateName: "caseyjkelly.com",
+      publisher: { "@id": PERSON_ID },
+    },
+    {
+      "@type": "ProfilePage",
+      url: HOME_URL,
+      name: title,
+      isPartOf: { "@id": WEBSITE_ID },
+      mainEntity: { "@id": PERSON_ID },
+    },
+    personJsonLd,
+  ],
+};
+
 export const meta = () => [
-  ...seo({
-    title: "Casey Kelly-Ajbani | Senior Software Engineer in Denver",
-    path: "/",
-  }),
-  { "script:ld+json": personJsonLd },
+  ...seo({ title, path: "/" }),
+  { "script:ld+json": structuredData },
 ];
 
 export default function Home() {
@@ -283,9 +312,14 @@ export default function Home() {
       />
       <Sky />
       <div className="relative z-10 py-4 perspective-[900px] drop-shadow-[0_0_40px_rgba(165,180,252,0.35)]">
+        {/* The band of light that sweeps across the name once it has landed
+            is an ::after that draws data-shine, not a child element, so the
+            heading's text (what search engines index) is the name once. It uses
+            the letters' non-breaking space so the two line up */}
         <h1
           aria-label={name}
-          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap"
+          data-shine={name.replace(" ", "\u00a0")}
+          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {letters.map((char, position) => (
             <span
@@ -297,13 +331,6 @@ export default function Home() {
               {char}
             </span>
           ))}
-          {/* a band of light that sweeps across the name once it has landed */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 text-transparent [font-kerning:none] bg-clip-text bg-size-[250%_100%] bg-no-repeat bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] animate-shine motion-reduce:hidden text-shadow-none"
-          >
-            {name.replace(" ", " ")}
-          </span>
         </h1>
       </div>
       <p
