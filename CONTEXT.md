@@ -22,6 +22,28 @@ _Avoid_: public page, listed page
 What the site serves, with a "not found" status, for any URL that isn't a page. It is not itself a page: it has no URL of its own and is never indexed.
 _Avoid_: 404 page, error page (the error page is what shows when a page breaks)
 
+### Home
+
+**Hero**:
+All of Home's content: Casey's name, the tagline, the primary nav and the hero summary.
+_Avoid_: banner, splash, landing, header
+
+**Tagline**:
+The terminal-style line under Casey's name that cycles through specialties one at a time.
+_Avoid_: subtitle, typewriter, prompt
+
+**Specialty**:
+One kind of work Casey does, as the tagline names it: by outcome, never by technology ("accessible interfaces", not "React").
+_Avoid_: skill, tech, stack
+
+**Intro**:
+The hero's opening animation, which reveals each part of the hero in turn. If it can't run, each part fades in on its own a moment later; with reduced motion, everything shows at once.
+_Avoid_: entrance, reveal
+
+**Hero summary**:
+The one-paragraph description of Casey at the foot of the hero.
+_Avoid_: summary (on its own, that's a Project's), intro, bio, blurb
+
 ### Sub-pages
 
 **Sub-page**:

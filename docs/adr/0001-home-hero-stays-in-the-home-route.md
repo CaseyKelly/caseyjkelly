@@ -1,0 +1,7 @@
+# The home hero stays in the home route, driven by scoped GSAP selectors
+
+The hero's markup and its intro both live in `app/routes/home.tsx`, and GSAP finds its targets through `data-*` selectors scoped by `useGSAP`, not through refs. A separate hero module was considered and rejected: it would have one caller and gain no locality, because markup and motion already share a file, and a forgotten `ref=` fails the same way a renamed selector does, so refs wouldn't remove the risk.
+
+## Consequences
+
+The joins between markup and motion are strings, so they are guarded instead. Only the elements an intro tween actually targets leave the CSS fallback, so a selector that matches nothing leaves its element on the plain fade-in rather than hidden for good. `app/routes/home.test.tsx` runs the intro with motion allowed and fails if GSAP can't find a target or if any hidden part of the hero isn't taken over by the intro. Revisit if the hero gets a second caller.
