@@ -3,12 +3,17 @@ import type { MetaDescriptor } from "react-router";
 // caseyjkelly.com redirects here, so this is the canonical origin
 export const SITE_URL = "https://www.caseyjkelly.com";
 
+// what search results and link previews call the site, instead of the domain
+export const SITE_NAME = "Casey Kelly-Ajbani";
+
 // the @id of the Person in the home page's structured data, so other pages'
 // structured data (a post's author, say) can point at Casey
 export const PERSON_ID = `${SITE_URL}/#person`;
 
-const DEFAULT_DESCRIPTION =
-  "Senior software engineer in Denver, CO building accessible web products.";
+// leads with the name so a search for it matches the snippet; kept under
+// ~155 characters so Google doesn't cut it off
+export const DEFAULT_DESCRIPTION =
+  "Casey Kelly-Ajbani is a senior software engineer in Denver, CO, with 10+ years building accessible web products in healthcare, home lending, and streaming.";
 
 interface SeoOptions {
   title: string;
@@ -44,7 +49,7 @@ export function seo({
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:url", content: url },
-    { property: "og:site_name", content: "caseyjkelly.com" },
+    { property: "og:site_name", content: SITE_NAME },
     { property: "og:type", content: type },
     { property: "og:locale", content: "en_US" },
     { property: "og:image", content: `${SITE_URL}/og-image.png` },
