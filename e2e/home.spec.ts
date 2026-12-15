@@ -21,7 +21,7 @@ test.describe("homepage", () => {
       // linked once there's a post to read
       ...(getPosts().length > 0 ? ["Writing"] : []),
       "Resume",
-      "Github",
+      "GitHub",
       "LinkedIn",
       "Contact",
     ]);
@@ -29,7 +29,7 @@ test.describe("homepage", () => {
       "href",
       "/CaseyKellyAjbaniResume.pdf",
     );
-    await expect(nav.getByRole("link", { name: "Github" })).toHaveAttribute(
+    await expect(nav.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/CaseyKelly",
     );

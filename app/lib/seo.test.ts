@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DESCRIPTION, PERSON_ID, SITE_URL, seo } from "./seo";
+import {
+  DEFAULT_DESCRIPTION,
+  PERSON_ID,
+  SITE_URL,
+  personJsonLd,
+  seo,
+} from "./seo";
 
 describe("seo", () => {
   it("builds the canonical and Open Graph URL from the page path", () => {
@@ -86,6 +92,13 @@ describe("seo", () => {
     });
   });
 
+  it("credits Casey's X account on social cards", () => {
+    expect(seo({ title: "x", path: "/" })).toContainEqual({
+      name: "twitter:site",
+      content: "@Caseyk819",
+    });
+  });
+
   it("can keep a page out of search results", () => {
     const robots = seo({ title: "x", path: "/", noindex: true }).filter(
       (tag) => "name" in tag && tag.name === "robots",
@@ -108,5 +121,29 @@ describe("seo", () => {
 
   it("identifies Casey by the home page's Person @id", () => {
     expect(PERSON_ID).toBe("https://www.caseyjkelly.com/#person");
+  });
+});
+
+describe("personJsonLd", () => {
+  it("describes Casey and every account elsewhere", () => {
+    expect(personJsonLd).toMatchObject({
+      "@type": "Person",
+      "@id": "https://www.caseyjkelly.com/#person",
+      name: "Casey Kelly-Ajbani",
+      alternateName: "Casey Kelly",
+      url: "https://www.caseyjkelly.com/",
+      jobTitle: "Senior Software Engineer",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Denver",
+        addressRegion: "CO",
+        addressCountry: "US",
+      },
+      sameAs: [
+        "https://github.com/CaseyKelly",
+        "https://www.linkedin.com/in/caseyjkelly",
+        "https://x.com/Caseyk819",
+      ],
+    });
   });
 });

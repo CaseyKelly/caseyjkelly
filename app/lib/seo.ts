@@ -1,10 +1,11 @@
 import type { MetaDescriptor } from "react-router";
+import { profile } from "./profile";
 
 // caseyjkelly.com redirects here, so this is the canonical origin
 export const SITE_URL = "https://www.caseyjkelly.com";
 
 // what search results and link previews call the site, instead of the domain
-export const SITE_NAME = "Casey Kelly-Ajbani";
+export const SITE_NAME = profile.name;
 
 // the @id of the Person in the home page's structured data, so other pages'
 // structured data (a post's author, say) can point at Casey
@@ -60,6 +61,39 @@ export function seo({
       content: "Casey Kelly-Ajbani, Senior Software Engineer in Denver, CO",
     },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:site", content: "@Caseyk819" },
+    { name: "twitter:site", content: `@${profile.accounts.x.handle}` },
   ];
 }
+
+/**
+ * Casey as a schema.org Person, so search engines can tie the site to Casey's
+ * accounts elsewhere. It lists every account in the profile, including ones
+ * no page shows, so a link a page does show can't be missing from it. It's a
+ * node for a linked-data graph, which supplies the `@context`.
+ */
+export const personJsonLd = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  name: profile.name,
+  alternateName: profile.formerName,
+  url: `${SITE_URL}/`,
+  description: DEFAULT_DESCRIPTION,
+  jobTitle: profile.jobTitle,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: profile.location.city,
+    addressRegion: profile.location.region,
+    addressCountry: profile.location.country,
+  },
+  knowsAbout: [
+    "Web accessibility",
+    "Front-end development",
+    "Full-stack development",
+    "React",
+    "TypeScript",
+    "Next.js",
+    "Design systems",
+    "AI agents",
+  ],
+  sameAs: Object.values(profile.accounts).map((account) => account.url),
+};

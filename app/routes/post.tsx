@@ -16,6 +16,7 @@ import {
   type PostMeta,
 } from "../lib/posts";
 import { getPost } from "../lib/posts.server";
+import { profile } from "../lib/profile";
 import { PERSON_ID, SITE_URL, seo } from "../lib/seo";
 
 // Runs at build time for each post in posts/. Every post has its own route
@@ -70,7 +71,7 @@ function blogPosting(post: PostMeta) {
     author: {
       "@type": "Person",
       "@id": PERSON_ID,
-      name: "Casey Kelly-Ajbani",
+      name: profile.name,
       url: `${SITE_URL}/`,
     },
   };

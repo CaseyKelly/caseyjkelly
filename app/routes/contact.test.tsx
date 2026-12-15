@@ -32,7 +32,7 @@ describe("Contact page", () => {
   it.each([
     [/LinkedIn/, "https://www.linkedin.com/in/caseyjkelly", "_blank"],
     [/Email/, "mailto:casey.kelly819@gmail.com", null],
-    [/Github/, "https://github.com/CaseyKelly", "_blank"],
+    [/GitHub/, "https://github.com/CaseyKelly", "_blank"],
   ])("links to %s", (name, href, target) => {
     renderWithRouter(Contact);
 
