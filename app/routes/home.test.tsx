@@ -127,22 +127,14 @@ describe("Home page", () => {
 });
 
 describe("Home intro", () => {
-  // jsdom's matchMedia matches nothing, which would skip the intro; match
-  // every query so it runs with motion allowed and a fine pointer
+  // the matchMedia stub in vitest.setup.ts matches nothing, which would skip
+  // the intro; match every query so it runs with motion allowed and a fine pointer
   beforeEach(() => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (query: string) =>
-        ({
-          matches: true,
-          media: query,
-          onchange: null,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          addListener: () => {},
-          removeListener: () => {},
-          dispatchEvent: () => false,
-        }) as MediaQueryList,
-    );
+    const inert = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...inert(query),
+      matches: true,
+    }));
   });
 
   it("finds every element it animates", () => {
