@@ -30,7 +30,7 @@ const socials = [
 
 export const meta = () =>
   seo({
-    title: "Contact | caseyjkelly.com",
+    title: "Contact | Casey Kelly-Ajbani",
     path: "/contact",
     description:
       "Get in touch with Casey Kelly-Ajbani by email, LinkedIn or GitHub.",

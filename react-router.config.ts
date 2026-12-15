@@ -1,6 +1,8 @@
 import { rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Config } from "@react-router/dev/config";
+import { RSS_PATH, rss, writingLastmod } from "./app/lib/feeds";
+import { getPosts } from "./app/lib/posts.server";
 import { SITE_URL } from "./app/lib/seo";
 import { sitemap } from "./app/lib/sitemap";
 
@@ -19,9 +21,12 @@ export default {
       path.join(client, "404.html"),
     );
     await rm(path.join(client, "404"), { recursive: true });
+
+    const posts = getPosts();
+    await writeFile(path.join(client, RSS_PATH), rss(posts));
     await writeFile(
       path.join(client, "sitemap.xml"),
-      await sitemap(client, SITE_URL),
+      await sitemap(client, SITE_URL, writingLastmod(posts)),
     );
   },
 } satisfies Config;

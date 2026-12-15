@@ -9,9 +9,9 @@ interface SubPageShellProps {
 }
 
 /**
- * The look every page except Home shares: the dimmed sky, the arrow back
- * home, and a heading that fades up into place (or just appears, for
- * reduced motion), with the page's content centred below it.
+ * The look Projects and Contact share, and the 404 and error pages borrow:
+ * the dimmed sky, the arrow back home, and a heading that fades up into place
+ * (or just appears, for reduced motion), with the content centred below it.
  */
 export function SubPageShell({ heading, children }: SubPageShellProps) {
   return (

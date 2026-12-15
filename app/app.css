@@ -2,6 +2,8 @@
 @import "@fontsource/inter/latin-500.css" layer(base);
 
 @import "tailwindcss";
+/* prose classes style the HTML rendered from a post's Markdown */
+@plugin "@tailwindcss/typography";
 
 @theme {
   --font-sans:

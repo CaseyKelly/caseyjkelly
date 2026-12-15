@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_URL, seo } from "./seo";
+import { DEFAULT_DESCRIPTION, PERSON_ID, SITE_URL, seo } from "./seo";
 
 describe("seo", () => {
   it("builds the canonical and Open Graph URL from the page path", () => {
@@ -25,7 +25,20 @@ describe("seo", () => {
 
     expect(tags).toContainEqual({
       name: "description",
-      content: expect.stringMatching(/^Senior software engineer in Denver/),
+      content: expect.stringMatching(
+        /^Casey Kelly-Ajbani is a senior software engineer in Denver/,
+      ),
+    });
+  });
+
+  it("keeps the default description short enough to show in full", () => {
+    expect(DEFAULT_DESCRIPTION.length).toBeLessThanOrEqual(160);
+  });
+
+  it("names the site after Casey rather than the domain", () => {
+    expect(seo({ title: "x", path: "/" })).toContainEqual({
+      property: "og:site_name",
+      content: "Casey Kelly-Ajbani",
     });
   });
 
@@ -71,5 +84,29 @@ describe("seo", () => {
       name: "robots",
       content: "index, follow, max-image-preview:large",
     });
+  });
+
+  it("can keep a page out of search results", () => {
+    const robots = seo({ title: "x", path: "/", noindex: true }).filter(
+      (tag) => "name" in tag && tag.name === "robots",
+    );
+
+    expect(robots).toEqual([{ name: "robots", content: "noindex" }]);
+  });
+
+  it("shares a page as a website unless it's an article", () => {
+    const ogType = (tags: ReturnType<typeof seo>) =>
+      tags.filter((tag) => "property" in tag && tag.property === "og:type");
+
+    expect(ogType(seo({ title: "x", path: "/" }))).toEqual([
+      { property: "og:type", content: "website" },
+    ]);
+    expect(ogType(seo({ title: "x", path: "/", type: "article" }))).toEqual([
+      { property: "og:type", content: "article" },
+    ]);
+  });
+
+  it("identifies Casey by the home page's Person @id", () => {
+    expect(PERSON_ID).toBe("https://www.caseyjkelly.com/#person");
   });
 });

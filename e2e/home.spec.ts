@@ -1,3 +1,4 @@
+import { getPosts } from "../app/lib/posts.server";
 import { expect, test } from "./fixtures";
 
 test.describe("homepage", () => {
@@ -17,6 +18,8 @@ test.describe("homepage", () => {
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.getByRole("link")).toHaveText([
       "Projects",
+      // linked once there's a post to read
+      ...(getPosts().length > 0 ? ["Writing"] : []),
       "Resume",
       "Github",
       "LinkedIn",
@@ -54,6 +57,23 @@ test.describe("homepage", () => {
       ),
     );
     expect(loaded).toBe(true);
+  });
+
+  test("sweeps a shine across the name without repeating it in the text", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const heading = page.getByRole("heading", { level: 1 });
+    const shine = await heading.evaluate((el) => {
+      const after = getComputedStyle(el, "::after");
+      return { content: after.content, animation: after.animationName };
+    });
+    expect(shine.content).toBe('"casey\u00a0kelly-ajbani"');
+    expect(shine.animation).toBe("shine");
+    expect(
+      await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),
+    ).toBe("casey kelly-ajbani");
   });
 
   test("draws the starfield", async ({ page }) => {
@@ -115,7 +135,7 @@ test.describe("homepage", () => {
       page.getByRole("heading", { level: 1, name: "Projects" }),
     ).toBeVisible();
     // a client-side navigation updates the route's meta tags too
-    await expect(page).toHaveTitle("Projects | caseyjkelly.com");
+    await expect(page).toHaveTitle("Projects | Casey Kelly-Ajbani");
 
     await page.getByRole("link", { name: "Back to home" }).click();
     await expect(page).toHaveURL("/");

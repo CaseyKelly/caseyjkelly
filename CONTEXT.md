@@ -7,8 +7,12 @@ Casey Kelly-Ajbani's personal site: a handful of static pages about Casey's work
 ### Pages
 
 **Page**:
-A URL on the site with content of its own, such as Home, Projects or Contact. Each page is declared once, as a route, and published as its own HTML document.
+A URL on the site with content of its own, such as Home, Projects or Contact. Each page is declared once, as a route (or, for a post, as a file), and published as its own HTML document.
 _Avoid_: route (the code that declares a page), screen, view
+
+**Post**:
+A dated piece of writing by Casey, published as a page of its own and listed on the Writing page.
+_Avoid_: article, blog post, entry
 
 **Indexed page**:
 A page that search engines may index, and so one the sitemap lists. Every page is indexed unless its own HTML tells search engines not to index it.
@@ -21,13 +25,47 @@ _Avoid_: 404 page, error page (the error page is what shows when a page breaks)
 ### Sub-pages
 
 **Sub-page**:
-Any page other than Home, such as Projects or Contact. Every sub-page sits in the sub-page shell; Home has a look of its own and is not a sub-page.
+Any page other than Home, such as Projects, Contact or a post.
 _Avoid_: inner page, secondary page, subpage
 
 **Sub-page shell**:
-The look every sub-page shares, and the not-found page and error page borrow: the dimmed sky behind, an arrow back to Home, and one heading that rises into place above the content.
+The look Projects and Contact share, and the not-found page and error page borrow: the dimmed sky behind, an arrow back to Home, and one heading that rises into place above centred content. Writing and posts are laid out for reading instead.
 _Avoid_: layout, chrome, template, frame
 
 **Error page**:
 What shows in place of a page when that page breaks: a heading, a short message and a link back to Home. It borrows the sub-page shell, as the not-found page does.
 _Avoid_: crash page, 500 page
+
+### Projects
+
+**Project**:
+A piece of Casey's work shown on the Projects page. Every Project has a name, a description, a picture, the tools it's built with and its source; some also have a live site, a status or usage stats.
+_Avoid_: portfolio item, work, app
+
+**Project card**:
+One Project as drawn on the Projects page. It is not the glowing frame around it, which the links on Contact share.
+_Avoid_: card (on its own, that's the frame), tile
+
+**Pitch**:
+The one line under a Project's name that says what it is for, such as "Fantasy sports for Phish fans".
+_Avoid_: tagline (that's the line the home page types out), subtitle
+
+**Screenshot**:
+The picture of a Project on its Project card. A Project that hasn't shipped may show a mockup in its place until it does.
+_Avoid_: image, preview, thumbnail
+
+**Live site**:
+Where people can use a finished Project, apart from its source. Some Projects have none, such as this site or one still being built.
+_Avoid_: demo, homepage, href
+
+**Source**:
+The public repository with a Project's code. Every Project has one.
+_Avoid_: repo link, GitHub link
+
+**Status**:
+A short label, such as "Currently building", that marks a Project as unfinished. Any Project with a status is described as in progress.
+_Avoid_: badge (that's how it's drawn), state
+
+**Summary**:
+The clause that stands for a Project in the Projects page's description in search results, such as "FantasyPhish, a fantasy game for Phish tours".
+_Avoid_: blurb, description (that's the paragraph on the Project card)

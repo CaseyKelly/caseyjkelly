@@ -80,6 +80,22 @@ describe("sitemap", () => {
     ]);
   });
 
+  it("dates only the pages it's given a date for", async () => {
+    await html("index.html");
+    await html("writing/first-post/index.html");
+
+    const xml = await sitemap(clientDir, ORIGIN, {
+      "/writing/first-post": "2026-12-01",
+      "/writing/not-built": "2026-12-02",
+    });
+
+    expect(xml).toContain("<url><loc>https://example.com/</loc></url>");
+    expect(xml).toContain(
+      "<url><loc>https://example.com/writing/first-post</loc><lastmod>2026-12-01</lastmod></url>",
+    );
+    expect(xml).not.toContain("not-built");
+  });
+
   it("writes a sitemaps.org URL set", async () => {
     await html("index.html");
 
