@@ -1,6 +1,6 @@
 /**
  * The facts about Casey that the site states in more than one place. Page
- * wording that mentions them (titles, descriptions, the summary) stays in
+ * wording that mentions them (titles, descriptions, Home's paragraph) stays in
  * each page. Plain data with no imports, so the build can load it under Node.
  */
 export const profile = {
