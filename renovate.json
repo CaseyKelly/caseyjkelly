@@ -6,6 +6,8 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 0,
   "rebaseWhen": "behind-base-branch",
+  "automerge": true,
+  "platformAutomerge": false,
   "minimumReleaseAge": "1 day",
   "lockFileMaintenance": {
     "enabled": true
@@ -32,6 +34,11 @@
     {
       "matchPackageNames": ["react-router", "/^@react-router//"],
       "groupName": "react-router"
+    },
+    {
+      "description": "Major updates always need a manual merge",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
     }
   ]
 }
