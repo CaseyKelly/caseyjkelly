@@ -22,7 +22,7 @@
     "isbot": "^5.2.2",
     "lucide-react": "^1.0.0",
     "marked": "^18.4.1",
-    "motion": "^14.0.0",
+    "motion": "^15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^8.0.0",
