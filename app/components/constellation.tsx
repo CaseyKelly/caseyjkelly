@@ -1,364 +1,265 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, type RefObject } from "react";
+import { fontOf, scatterOverText, type InkPoints } from "../lib/glyphs";
+import { createSkyRenderer } from "../lib/sky-renderer";
+import {
+  BURST_SECONDS,
+  MAX_RIBBON_VERTICES,
+  RIBBON_FLOATS,
+  STARDUST_SECONDS,
+  createDust,
+  createMeteor,
+  createStars,
+  linkStars,
+  starsFor,
+  streakMeteor,
+  type Meteor,
+} from "../lib/starfield";
 
 interface ConstellationProps {
   className?: string;
+  /** Text for the opening burst to spell in stardust before it scatters. */
+  stardust?: RefObject<HTMLElement | null>;
+  /**
+   * Called once, as the burst begins or as soon as it's clear there won't be
+   * one. `spelled` says whether the burst is spelling out `stardust`.
+   */
+  onBurst?: (spelled: boolean) => void;
 }
 
-interface Star {
-  // resting position, in CSS pixels
-  x: number;
-  y: number;
-  // slow drift per frame
-  vx: number;
-  vy: number;
-  // depth from 0 (far) to 1 (near); drives size, brightness, parallax and links
-  z: number;
-  size: number;
-  alpha: number;
-  phase: number;
-  twinkle: number;
-  // smoothed offset from the cursor's pull
-  ox: number;
-  oy: number;
-}
-
-interface Meteor {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-}
-
-const PIXELS_PER_STAR = 4200;
-const MAX_STARS = 320;
-const LINK_DISTANCE = 125;
-const CURSOR_RADIUS = 230;
-const CURSOR_PULL = 30;
-const PARALLAX = 28;
-const INTRO_MS = 2400;
-const METEOR_LENGTH = 160;
-const ACCENT = "165, 180, 252"; // tailwind indigo-300
 // stars are sub-pixel dots, so rendering past 2x density costs fill rate for nothing
 const MAX_DPR = 2;
-// alpha is quantized so each layer draws in at most this many fill/stroke calls
-const ALPHA_STEPS = 16;
-
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
-
-const alphaBuckets = (): Path2D[] =>
-  Array.from({ length: ALPHA_STEPS + 1 }, () => new Path2D());
-
-const bucketOf = (alpha: number): number =>
-  Math.round(clamp01(alpha) * ALPHA_STEPS);
-
-function drawBuckets(
-  ctx: CanvasRenderingContext2D,
-  buckets: Path2D[],
-  mode: "fill" | "stroke",
-): void {
-  for (let k = 1; k <= ALPHA_STEPS; k++) {
-    ctx.globalAlpha = k / ALPHA_STEPS;
-    if (mode === "fill") ctx.fill(buckets[k]);
-    else ctx.stroke(buckets[k]);
-  }
-  ctx.globalAlpha = 1;
-}
-const easeOutExpo = (t: number): number => (t >= 1 ? 1 : 1 - 2 ** (-10 * t));
-
-function createStar(w: number, h: number): Star {
-  const z = Math.random() ** 1.6;
-  return {
-    x: Math.random() * w,
-    y: Math.random() * h,
-    vx: (Math.random() - 0.5) * 0.12 * (0.3 + z),
-    vy: (Math.random() - 0.5) * 0.12 * (0.3 + z),
-    z,
-    size: 0.35 + z * 1.5,
-    alpha: 0.25 + z * 0.65,
-    phase: Math.random() * Math.PI * 2,
-    twinkle: 0.0008 + Math.random() * 0.0025,
-    ox: 0,
-    oy: 0,
-  };
-}
-
-function createMeteor(w: number, h: number): Meteor {
-  const speed = 9 + Math.random() * 6;
-  const angle = Math.PI * (0.78 + Math.random() * 0.1); // down and to the left
-  return {
-    x: w * (0.35 + Math.random() * 0.75),
-    y: -20 + Math.random() * h * 0.3,
-    vx: Math.cos(angle) * speed,
-    vy: Math.sin(angle) * speed,
-    life: 0,
-  };
-}
+const SPOTLIGHT_SIZE = 728;
+// how long the burst waits for the name's font before going ahead without stardust
+const FONT_WAIT_MS = 400;
+// with nothing moving but the drift and the twinkle, 30 frames a second is plenty
+const CALM_FRAME_MS = 30;
+// seconds: far enough past the burst that everything has landed
+const LANDED = 1e4;
+// seconds for each eased value to close most of the gap to its target
+const PULL_EASE = 0.2;
+const STRENGTH_EASE = 0.25;
+const PARALLAX_EASE = 0.42;
 
 /**
- * Interactive starfield: stars burst out from the center on load, drift with
- * depth-based parallax, link up with nearby stars, and reach for the cursor.
- * Renders a single static frame when the user prefers reduced motion.
+ * Interactive night sky: stars burst out from one point on load, drift with
+ * depth-based parallax, lean toward the cursor and link into a constellation
+ * around it. Given `stardust`, the burst first spells that text out. Draws a
+ * single still frame when the user prefers reduced motion.
  */
-export default function Constellation({ className = "" }: ConstellationProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+export default function Constellation({
+  className = "",
+  stardust,
+  onBurst,
+}: ConstellationProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
+  const onBurstRef = useRef(onBurst);
+  useEffect(() => {
+    onBurstRef.current = onBurst;
+  });
 
   useEffect(() => {
-    const container = containerRef.current;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!container || !canvas || !ctx) {
+    const gl =
+      canvas?.getContext("webgl", {
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "low-power",
+      }) ?? null;
+    let renderer = gl && createSkyRenderer(gl);
+    if (!canvas || !gl || !renderer) {
+      onBurstRef.current?.(false);
       return;
     }
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let reducedMotion = motionQuery.matches;
-    const size = { w: 0, h: 0 };
-    const cursor = { x: 0, y: 0, active: false };
+    let still = motionQuery.matches;
+    const view = { width: 0, height: 0 };
+    let pixelRatio = 1;
+    const origin = { x: 0, y: 0 };
+    const pointer = { x: 0, y: 0 };
+    let pointerOver = false;
+    // the cursor's effects ease toward the pointer so they glide instead of snapping
+    const pull = { x: 0, y: 0, strength: 0 };
     const parallax = { x: 0, y: 0 };
-    let stars: Star[] = [];
-    // per-star screen position and opacity, reused across frames
-    let sx = new Float32Array(0);
-    let sy = new Float32Array(0);
-    let visibility = new Float32Array(0);
-    let meteors: Meteor[] = [];
-    let nextMeteorAt = 3500;
-    let start = performance.now();
+    const ribbons = new Float32Array(MAX_RIBBON_VERTICES * RIBBON_FLOATS);
+    let stars: Float32Array = new Float32Array(0);
+    let hasDust = false;
+    let meteor: Meteor | null = null;
+    let nextMeteorAt = 3.5;
+    const mountedAt = performance.now();
+    // null until the burst begins
+    let burstAt: number | null = null;
+    let lastFrameAt = 0;
+    let drawnAt = 0;
     let frameId = 0;
+    let fontTimer = 0;
+    let unmounted = false;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      size.w = container.offsetWidth;
-      size.h = container.offsetHeight;
-      canvas.width = size.w * dpr;
-      canvas.height = size.h * dpr;
-      canvas.style.width = `${size.w}px`;
-      canvas.style.height = `${size.h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      view.width = canvas.clientWidth;
+      view.height = canvas.clientHeight;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      canvas.width = Math.round(view.width * pixelRatio);
+      canvas.height = Math.round(view.height * pixelRatio);
+      renderer?.resize(view, pixelRatio);
+    };
 
-      const count = Math.min(
-        MAX_STARS,
-        Math.round((size.w * size.h) / PIXELS_PER_STAR),
-      );
-      stars = Array.from({ length: count }, () => createStar(size.w, size.h));
-      sx = new Float32Array(count);
-      sy = new Float32Array(count);
-      visibility = new Float32Array(count);
+    const clearDust = () => {
+      renderer?.setDust(null);
+      hasDust = false;
     };
 
     const draw = (now: number) => {
-      const { w, h } = size;
-      const cx = w / 2;
-      const cy = h / 2;
-      const elapsed = now - start;
-
-      // ease the parallax toward the cursor so it glides instead of snapping
-      const targetX = cursor.active ? (cursor.x - cx) / cx : 0;
-      const targetY = cursor.active ? (cursor.y - cy) / cy : 0;
-      parallax.x += (targetX - parallax.x) * 0.04;
-      parallax.y += (targetY - parallax.y) * 0.04;
-
-      ctx.clearRect(0, 0, w, h);
-
-      const halos = alphaBuckets();
-      const dots = alphaBuckets();
-
-      stars.forEach((star, i) => {
-        if (!reducedMotion) {
-          star.x += star.vx;
-          star.y += star.vy;
-          // wrap around the edges so the field never thins out
-          if (star.x < -20) star.x += w + 40;
-          if (star.x > w + 20) star.x -= w + 40;
-          if (star.y < -20) star.y += h + 40;
-          if (star.y > h + 20) star.y -= h + 40;
-        }
-
-        // far stars arrive a little later than near ones
-        const intro = reducedMotion
-          ? 1
-          : easeOutExpo(clamp01((elapsed - (1 - star.z) * 500) / INTRO_MS));
-        let x =
-          cx + (star.x - cx) * intro - parallax.x * PARALLAX * (0.2 + star.z);
-        let y =
-          cy + (star.y - cy) * intro - parallax.y * PARALLAX * (0.2 + star.z);
-
-        let pullX = 0;
-        let pullY = 0;
-        if (cursor.active) {
-          const dx = cursor.x - x;
-          const dy = cursor.y - y;
-          const d = Math.hypot(dx, dy);
-          if (d < CURSOR_RADIUS && d > 0.001) {
-            const force = (1 - d / CURSOR_RADIUS) ** 2 * CURSOR_PULL * star.z;
-            pullX = (dx / d) * force;
-            pullY = (dy / d) * force;
-          }
-        }
-        star.ox += (pullX - star.ox) * 0.08;
-        star.oy += (pullY - star.oy) * 0.08;
-        x += star.ox;
-        y += star.oy;
-
-        const shimmer = reducedMotion
-          ? 1
-          : 0.6 + 0.4 * Math.sin(now * star.twinkle + star.phase);
-        const a = star.alpha * shimmer * clamp01(intro * 1.4);
-
-        sx[i] = x;
-        sy[i] = y;
-        visibility[i] = a;
-
-        if (star.z > 0.75) {
-          // soft halo on the nearest stars
-          const halo = halos[bucketOf(a * 0.18)];
-          halo.moveTo(x + star.size * 3.5, y);
-          halo.arc(x, y, star.size * 3.5, 0, Math.PI * 2);
-        }
-        const dot = dots[bucketOf(a)];
-        dot.moveTo(x + star.size, y);
-        dot.arc(x, y, star.size, 0, Math.PI * 2);
-      });
-
-      ctx.fillStyle = `rgb(${ACCENT})`;
-      drawBuckets(ctx, halos, "fill");
-      ctx.fillStyle = "#fff";
-      drawBuckets(ctx, dots, "fill");
-
-      // constellation lines between nearby foreground stars
-      const whiteLines = alphaBuckets();
-      const accentLines = alphaBuckets();
-      for (let i = 0; i < stars.length; i++) {
-        if (stars[i].z < 0.3) continue;
-        for (let j = i + 1; j < stars.length; j++) {
-          if (stars[j].z < 0.3) continue;
-          const dx = sx[i] - sx[j];
-          const dy = sy[i] - sy[j];
-          const d2 = dx * dx + dy * dy;
-          if (d2 > LINK_DISTANCE * LINK_DISTANCE) continue;
-
-          const d = Math.sqrt(d2);
-          let a =
-            (1 - d / LINK_DISTANCE) *
-            0.4 *
-            Math.min(visibility[i], visibility[j]);
-          let lines = whiteLines;
-          if (cursor.active) {
-            const mx = (sx[i] + sx[j]) / 2 - cursor.x;
-            const my = (sy[i] + sy[j]) / 2 - cursor.y;
-            const near = 1 - Math.hypot(mx, my) / CURSOR_RADIUS;
-            if (near > 0) {
-              a += near * 0.7 * Math.min(visibility[i], visibility[j]);
-              lines = accentLines;
-            }
-          }
-          const line = lines[bucketOf(a)];
-          line.moveTo(sx[i], sy[i]);
-          line.lineTo(sx[j], sy[j]);
-        }
-      }
-
-      // the cursor itself joins the constellation
-      if (cursor.active) {
-        for (let i = 0; i < stars.length; i++) {
-          if (stars[i].z < 0.3) continue;
-          const d = Math.hypot(sx[i] - cursor.x, sy[i] - cursor.y);
-          if (d > CURSOR_RADIUS * 0.8) continue;
-          const line =
-            accentLines[
-              bucketOf((1 - d / (CURSOR_RADIUS * 0.8)) * 0.75 * visibility[i])
-            ];
-          line.moveTo(cursor.x, cursor.y);
-          line.lineTo(sx[i], sy[i]);
-        }
-      }
-
-      ctx.lineWidth = 0.8;
-      ctx.strokeStyle = "#fff";
-      drawBuckets(ctx, whiteLines, "stroke");
-      ctx.strokeStyle = `rgb(${ACCENT})`;
-      drawBuckets(ctx, accentLines, "stroke");
-
-      if (!reducedMotion) {
-        if (elapsed > nextMeteorAt) {
-          meteors.push(createMeteor(w, h));
-          nextMeteorAt = elapsed + 4000 + Math.random() * 6000;
-        }
-        meteors = meteors.filter(
-          (m) => m.x > -METEOR_LENGTH && m.y < h + METEOR_LENGTH,
+      const time = still ? 0 : (now - mountedAt) / 1000;
+      const starCount = starsFor(view);
+      let ribbonVertices = 0;
+      if (!still) {
+        ribbonVertices = linkStars(
+          stars,
+          starCount,
+          time,
+          view,
+          parallax,
+          pull,
+          pointer,
+          ribbons,
         );
-        ctx.lineWidth = 1.4;
-        ctx.lineCap = "round";
-        for (const m of meteors) {
-          m.x += m.vx;
-          m.y += m.vy;
-          m.life += 1;
-          const speed = Math.hypot(m.vx, m.vy);
-          const tailX = m.x - (m.vx / speed) * METEOR_LENGTH;
-          const tailY = m.y - (m.vy / speed) * METEOR_LENGTH;
-          const fade = clamp01(m.life / 10);
-          const gradient = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-          gradient.addColorStop(0, `rgba(255, 255, 255, ${0.9 * fade})`);
-          gradient.addColorStop(0.3, `rgba(${ACCENT}, ${0.35 * fade})`);
-          gradient.addColorStop(1, `rgba(${ACCENT}, 0)`);
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(tailX, tailY);
-          ctx.strokeStyle = gradient;
-          ctx.stroke();
+        if (meteor) {
+          const streaked = streakMeteor(
+            meteor,
+            time,
+            view,
+            ribbons,
+            ribbonVertices,
+          );
+          if (streaked < 0) meteor = null;
+          else ribbonVertices = streaked;
         }
       }
+      renderer?.draw({
+        time,
+        sinceBurst:
+          still || burstAt === null
+            ? LANDED
+            : Math.min(LANDED, (now - burstAt) / 1000),
+        origin,
+        parallax,
+        pull,
+        starCount,
+        ribbons,
+        ribbonVertices,
+      });
     };
 
     const loop = (now: number) => {
-      draw(now);
       frameId = window.requestAnimationFrame(loop);
+      if (burstAt === null) {
+        // the burst starts on the first frame the page actually shows
+        burstAt = now;
+        onBurstRef.current?.(hasDust);
+      }
+      const elapsed = Math.min(0.1, (now - lastFrameAt) / 1000);
+      lastFrameAt = now;
+      const ease = (from: number, to: number, seconds: number) =>
+        from + (to - from) * (1 - Math.exp(-elapsed / seconds));
+      const halfWidth = view.width / 2;
+      const halfHeight = view.height / 2;
+      const leanX = pointerOver ? (pointer.x - halfWidth) / halfWidth : 0;
+      const leanY = pointerOver ? (pointer.y - halfHeight) / halfHeight : 0;
+      const strength = pointerOver ? 1 : 0;
+      const moving =
+        Math.abs(pull.x - pointer.x) + Math.abs(pull.y - pointer.y) > 0.3 ||
+        Math.abs(pull.strength - strength) > 0.002 ||
+        Math.abs(parallax.x - leanX) + Math.abs(parallax.y - leanY) > 0.001;
+      pull.x = ease(pull.x, pointer.x, PULL_EASE);
+      pull.y = ease(pull.y, pointer.y, PULL_EASE);
+      pull.strength = ease(pull.strength, strength, STRENGTH_EASE);
+      parallax.x = ease(parallax.x, leanX, PARALLAX_EASE);
+      parallax.y = ease(parallax.y, leanY, PARALLAX_EASE);
+
+      const time = (now - mountedAt) / 1000;
+      const sinceBurst = (now - burstAt) / 1000;
+      if (hasDust && sinceBurst > STARDUST_SECONDS) clearDust();
+      if (!meteor && time > nextMeteorAt) {
+        meteor = createMeteor(Math.random, view, time);
+        nextMeteorAt = time + 4 + Math.random() * 6;
+      }
+
+      const calm = !moving && !meteor && sinceBurst > BURST_SECONDS;
+      if (calm && now - drawnAt < CALM_FRAME_MS) return;
+      drawnAt = now;
+      draw(now);
     };
 
-    // jump past the intro burst, keeping the next shooting star as far away
-    const skipIntro = () => {
-      const now = performance.now();
-      const untilMeteor = Math.max(0, nextMeteorAt - (now - start));
-      start = now - INTRO_MS - 500;
-      nextMeteorAt = now - start + untilMeteor;
+    const run = () => {
+      if (still) draw(performance.now());
+      else frameId = window.requestAnimationFrame(loop);
+    };
+
+    const start = (ink: InkPoints | null) => {
+      if (unmounted) return;
+      resize();
+      const name = ink && stardust?.current?.getBoundingClientRect();
+      origin.x = name ? name.left + name.width / 2 : view.width / 2;
+      origin.y = name ? name.top + name.height / 2 : view.height / 2;
+      stars = createStars(Math.random, {
+        x: origin.x / view.width,
+        y: origin.y / view.height,
+      });
+      renderer?.setStars(stars);
+      if (ink) {
+        // smaller motes where the name is small, so its strokes stay sharp
+        const radius = Math.min(
+          1,
+          Math.max(0.45, 0.42 * Math.sqrt(ink.inkPerPoint)),
+        );
+        renderer?.setDust(
+          createDust(Math.random, ink.points, view, origin, radius),
+        );
+        hasDust = true;
+      }
+      if (still) onBurstRef.current?.(false);
+      run();
     };
 
     const onResize = () => {
+      // the stardust was aimed at where the name used to be
+      clearDust();
       resize();
-      // don't replay the intro burst on every resize
-      skipIntro();
-      if (reducedMotion) draw(performance.now());
+      if (still) draw(performance.now());
     };
 
     const onMotionChange = (event: MediaQueryListEvent) => {
-      reducedMotion = event.matches;
+      still = event.matches;
       window.cancelAnimationFrame(frameId);
-      if (reducedMotion) {
-        meteors = [];
-        draw(performance.now());
-      } else {
-        skipIntro();
-        frameId = window.requestAnimationFrame(loop);
-      }
+      meteor = null;
+      clearDust();
+      // nothing left of the burst to replay
+      burstAt = -Infinity;
+      run();
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      cursor.x = event.clientX - rect.left;
-      cursor.y = event.clientY - rect.top;
-      cursor.active = true;
+      // the canvas is pinned to the viewport's corner, so these are its own coordinates
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      if (!pointerOver && pull.strength < 0.01) {
+        pull.x = pointer.x;
+        pull.y = pointer.y;
+      }
+      pointerOver = true;
       const spotlight = spotlightRef.current;
       if (spotlight) {
-        spotlight.style.setProperty("--x", `${cursor.x}px`);
-        spotlight.style.setProperty("--y", `${cursor.y}px`);
+        const half = SPOTLIGHT_SIZE / 2;
+        spotlight.style.transform = `translate(${pointer.x - half}px, ${pointer.y - half}px)`;
         spotlight.style.opacity = "1";
       }
     };
 
     const deactivateCursor = () => {
-      cursor.active = false;
+      pointerOver = false;
       if (spotlightRef.current) spotlightRef.current.style.opacity = "0";
     };
 
@@ -367,12 +268,37 @@ export default function Constellation({ className = "" }: ConstellationProps) {
       if (event.pointerType !== "mouse") deactivateCursor();
     };
 
-    resize();
-    if (reducedMotion) {
-      draw(performance.now());
+    const onContextLost = (event: Event) => {
+      // without this the browser never offers the context back
+      event.preventDefault();
+      window.cancelAnimationFrame(frameId);
+    };
+
+    const onContextRestored = () => {
+      renderer = createSkyRenderer(gl);
+      hasDust = false;
+      resize();
+      renderer?.setStars(stars);
+      run();
+    };
+
+    const name = stardust?.current;
+    if (!name || still || !document.fonts) {
+      start(null);
+    } else if (document.fonts.check(fontOf(name))) {
+      start(scatterOverText(name, Math.random));
     } else {
-      start = performance.now();
-      frameId = window.requestAnimationFrame(loop);
+      // stardust aimed at the fallback font would miss the name once it swaps
+      const tooLate = new Promise<boolean>((resolve) => {
+        fontTimer = window.setTimeout(() => resolve(false), FONT_WAIT_MS);
+      });
+      const loaded = document.fonts.load(fontOf(name)).then(
+        () => true,
+        () => false,
+      );
+      void Promise.race([loaded, tooLate]).then((ready) =>
+        start(ready ? scatterOverText(name, Math.random) : null),
+      );
     }
 
     window.addEventListener("resize", onResize);
@@ -380,8 +306,12 @@ export default function Constellation({ className = "" }: ConstellationProps) {
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     document.documentElement.addEventListener("pointerleave", deactivateCursor);
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("webglcontextrestored", onContextRestored);
 
     return () => {
+      unmounted = true;
+      window.clearTimeout(fontTimer);
       window.cancelAnimationFrame(frameId);
       window.removeEventListener("resize", onResize);
       motionQuery.removeEventListener("change", onMotionChange);
@@ -391,18 +321,20 @@ export default function Constellation({ className = "" }: ConstellationProps) {
         "pointerleave",
         deactivateCursor,
       );
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextrestored", onContextRestored);
+      // hand the GPU memory back now instead of whenever the canvas is collected
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, []);
+  }, [stardust]);
 
   return (
-    <div className={className} ref={containerRef} aria-hidden="true">
-      <canvas ref={canvasRef} />
+    <div className={className} aria-hidden="true">
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" />
       <div
         ref={spotlightRef}
-        className="absolute inset-0 transition-opacity duration-700 opacity-0 pointer-events-none"
-        style={{
-          background: `radial-gradient(520px circle at var(--x, 50%) var(--y, 50%), rgba(${ACCENT}, 0.13), transparent 70%)`,
-        }}
+        className="absolute top-0 left-0 transition-opacity duration-700 opacity-0 pointer-events-none will-change-transform bg-radial-[closest-side] from-indigo-300/13 to-transparent"
+        style={{ width: SPOTLIGHT_SIZE, height: SPOTLIGHT_SIZE }}
       />
     </div>
   );

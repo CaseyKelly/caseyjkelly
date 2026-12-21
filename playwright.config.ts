@@ -15,7 +15,11 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "retain-on-failure",
-    launchOptions: executablePath ? { executablePath } : undefined,
+    launchOptions: {
+      executablePath,
+      // the sky is WebGL; without a GPU (CI) Chromium only draws it in software when asked
+      args: ["--enable-unsafe-swiftshader"],
+    },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

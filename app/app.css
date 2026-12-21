@@ -75,10 +75,10 @@
       transform: translate(0, 0) scale(1);
     }
     50% {
-      transform: translate(6%, -4%) scale(1.15);
+      transform: translate(3%, -2%) scale(1.15);
     }
     100% {
-      transform: translate(-4%, 5%) scale(0.95);
+      transform: translate(-2%, 2.5%) scale(0.95);
     }
   }
   @keyframes fade-up {
@@ -164,6 +164,24 @@
     opacity: 1;
     animation: none;
   }
+}
+
+/*
+  A soft blob of light in the element's text colour: the falloff of a blurred
+  disc, drawn as a gradient so nothing has to be blurred again on every frame
+  it drifts.
+*/
+@utility nebula {
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentcolor 96%, transparent) 0%,
+    color-mix(in srgb, currentcolor 95%, transparent) 17%,
+    color-mix(in srgb, currentcolor 80%, transparent) 33%,
+    color-mix(in srgb, currentcolor 50%, transparent) 50%,
+    color-mix(in srgb, currentcolor 21%, transparent) 66%,
+    color-mix(in srgb, currentcolor 5%, transparent) 83%,
+    transparent 100%
+  );
 }
 
 @layer base {

@@ -85,20 +85,46 @@ test.describe("homepage", () => {
     expect(box?.width).toBeGreaterThan(0);
     expect(box?.height).toBeGreaterThan(0);
 
-    // some pixel has been painted once the intro has started
+    // some pixel has been painted once the intro has started. A WebGL canvas
+    // only holds its picture during the frame that drew it, so copy it out
+    // inside a frame, after the sky's own callback has run
     await expect
       .poll(() =>
-        canvas.evaluate((el: HTMLCanvasElement) => {
-          const ctx = el.getContext("2d");
-          if (!ctx) return false;
-          const { data } = ctx.getImageData(0, 0, el.width, el.height);
-          for (let i = 3; i < data.length; i += 4) {
-            if (data[i] > 0) return true;
-          }
-          return false;
-        }),
+        canvas.evaluate(
+          (el: HTMLCanvasElement) =>
+            new Promise<boolean>((resolve) => {
+              requestAnimationFrame(() => {
+                const copy = document.createElement("canvas");
+                copy.width = el.width;
+                copy.height = el.height;
+                const ctx = copy.getContext("2d");
+                if (!ctx) return resolve(false);
+                ctx.drawImage(el, 0, 0);
+                const { data } = ctx.getImageData(0, 0, el.width, el.height);
+                for (let i = 3; i < data.length; i += 4) {
+                  if (data[i] > 0) return resolve(true);
+                }
+                resolve(false);
+              });
+            }),
+        ),
       )
       .toBe(true);
+  });
+
+  test("shows the hero when the sky can't be drawn", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto("/");
+
+    // the intro doesn't wait for a burst that will never come
+    await expect(page.locator("h1 span").first()).toHaveCSS("opacity", "1", {
+      timeout: 2500,
+    });
+    await expect(
+      page.getByRole("navigation", { name: "Primary" }),
+    ).toBeVisible();
   });
 
   test("still shows everything with reduced motion", async ({ page }) => {

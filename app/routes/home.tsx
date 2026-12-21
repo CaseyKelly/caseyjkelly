@@ -4,6 +4,11 @@ import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
+import {
+  NAME_FORMS_AT,
+  RELEASE_SECONDS,
+  STARDUST_SECONDS,
+} from "../lib/starfield";
 import { WRITING_PATH } from "../lib/posts";
 import { profile } from "../lib/profile";
 import { PERSON_ID, SITE_NAME, SITE_URL, personJsonLd, seo } from "../lib/seo";
@@ -66,6 +71,8 @@ const LIFT_RADIUS = 240;
 const MAX_LIFT = 18;
 // share of the cursor's offset that a nav link follows
 const MAGNET_STRENGTH = 0.35;
+// seconds the intro waits to hear from the sky before starting on its own
+const MAX_SKY_WAIT = 1;
 
 const title = "Casey Kelly-Ajbani | Senior Software Engineer in Denver";
 const HOME_URL = `${SITE_URL}/`;
@@ -103,6 +110,8 @@ export const meta = () => [
 
 export default function Home() {
   const scope = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const startIntro = useRef<(spelled: boolean) => void>(null);
   // Writing sits next to Projects once there's a post to read
   const navItems = useHasPosts()
     ? [navigation[0], writing, ...navigation.slice(1)]
@@ -111,6 +120,8 @@ export default function Home() {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
+      // the stardust is flat, so the name holds still until the last of it lets go
+      let stardustGone = false;
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const chars = gsap.utils.toArray<HTMLElement>("[data-char]");
@@ -125,36 +136,43 @@ export default function Home() {
           animation: "none",
         });
 
-        const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+        // The sky's burst spells the name in stardust first, so the intro
+        // waits for it, then lets the letters resolve where the dust has
+        // gathered, from the middle outward as the dust arrived
+        const intro = gsap.timeline({
+          paused: true,
+          defaults: { ease: "expo.out" },
+        });
         intro
           .fromTo(
             chars,
-            {
-              opacity: 0,
-              yPercent: 70,
-              rotationX: -95,
-              transformOrigin: "50% 100%",
-            },
+            { opacity: 0 },
             {
               opacity: 1,
-              yPercent: 0,
-              rotationX: 0,
-              duration: 1.4,
-              stagger: { each: 0.06, from: "center" },
+              duration: 0.7,
+              ease: "power2.out",
+              stagger: { each: 0.03, from: "center" },
             },
-            0.15,
+            NAME_FORMS_AT,
+          )
+          .call(
+            () => {
+              stardustGone = true;
+            },
+            undefined,
+            STARDUST_SECONDS - RELEASE_SECONDS,
           )
           .fromTo(
             rules,
             { scaleX: 0, opacity: 0 },
             { scaleX: 1, opacity: 1, duration: 1.6, ease: "power3.inOut" },
-            0.5,
+            NAME_FORMS_AT + 0.2,
           )
           .fromTo(
             tagline,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 0.8 },
-            0.9,
+            NAME_FORMS_AT + 0.5,
           )
           .fromTo(
             specialty,
@@ -168,23 +186,33 @@ export default function Home() {
               duration: 1.2,
               ease: "none",
             },
-            1,
+            NAME_FORMS_AT + 0.6,
           )
           .fromTo(
             navElements,
             { opacity: 0, y: 14 },
             { opacity: 1, y: 0, duration: 0.9, stagger: 0.07 },
-            1.1,
+            NAME_FORMS_AT + 0.65,
           )
           .fromTo(
             summary,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 1 },
-            1.35,
+            NAME_FORMS_AT + 0.9,
           );
 
+        // with no stardust to watch, skip the wait for it
+        startIntro.current = (spelled) => {
+          if (intro.paused()) intro.play(spelled ? 0 : NAME_FORMS_AT - 0.1);
+        };
+        // a sky that never answers mustn't leave the hero hidden
+        gsap.delayedCall(MAX_SKY_WAIT, () => startIntro.current?.(false));
+
         // then keep decoding one specialty into the next
-        const cycle = gsap.timeline({ repeat: -1, delay: intro.duration() });
+        const cycle = gsap.timeline({ repeat: -1, paused: true });
+        intro.eventCallback("onComplete", () => {
+          cycle.play();
+        });
         [...specialties.slice(1), specialties[0]].forEach((text) => {
           cycle.to(specialty, {
             scrambleText: { text, chars: SCRAMBLE_CHARS, speed: 0.5 },
@@ -220,6 +248,7 @@ export default function Home() {
           }));
 
           const onPointerMove = (event: PointerEvent) => {
+            if (!stardustGone) return;
             const { innerWidth: w, innerHeight: h } = window;
             tiltY(((event.clientX - w / 2) / (w / 2)) * MAX_TILT);
             tiltX(((h / 2 - event.clientY) / (h / 2)) * MAX_TILT);
@@ -336,16 +365,20 @@ export default function Home() {
         data-rule
         className="hidden w-full h-px md:block intro-hidden bg-linear-to-r from-zinc-300/0 via-zinc-300/50 to-zinc-300/0"
       />
-      <Sky />
-      <div className="relative z-10 py-4 perspective-[900px] drop-shadow-[0_0_40px_rgba(165,180,252,0.35)]">
+      <Sky
+        stardust={headingRef}
+        onBurst={(spelled) => startIntro.current?.(spelled)}
+      />
+      <div className="relative z-10 py-4 perspective-[900px]">
         {/* The band of light that sweeps across the name once it has landed
             is an ::after that draws data-shine, not a child element, so the
             heading's text (what search engines index) is the name once. It uses
             the letters' non-breaking space so the two line up */}
         <h1
+          ref={headingRef}
           aria-label={name}
           data-shine={name.replace(" ", "\u00a0")}
-          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
+          className="relative transform-3d [font-kerning:none] text-4xl text-white text-shadow-[0_0_40px_rgb(165_180_252/0.35)] cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {letters.map((char, position) => (
             <span
