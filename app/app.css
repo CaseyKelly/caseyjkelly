@@ -1,5 +1,6 @@
 @import "@fontsource/inter/latin-400.css" layer(base);
 @import "@fontsource/inter/latin-500.css" layer(base);
+@import "@fontsource/geist-mono/latin-400.css" layer(base);
 
 @import "tailwindcss";
 /* prose classes style the HTML rendered from a post's Markdown */
@@ -10,6 +11,9 @@
     var(--font-inter), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-display: var(--font-calsans);
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
 
   --animate-fade-in: fade-in 3s ease-in-out forwards;
   --animate-letter-in: letter-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -181,6 +185,7 @@
   :root {
     --font-inter: "Inter";
     --font-calsans: "Cal Sans";
+    --font-geist-mono: "Geist Mono";
   }
 }
 
@@ -209,13 +214,13 @@
    gone spread low along the peaks. */
 @utility dusk {
   background-image:
-    radial-gradient(60vw 30% at 50% 78%, rgb(253 186 116 / 0.5), transparent),
+    radial-gradient(60vw 30% at 50% 78%, rgb(253 186 116 / 0.22), transparent),
     linear-gradient(
       to top,
-      rgb(251 146 60 / 0.95) 0%,
-      rgb(249 115 98 / 0.78) 16%,
-      rgb(219 82 140 / 0.5) 31%,
-      rgb(124 92 220 / 0.28) 50%,
+      rgb(251 146 60 / 0.7) 0%,
+      rgb(249 115 98 / 0.52) 16%,
+      rgb(219 82 140 / 0.32) 31%,
+      rgb(124 92 220 / 0.18) 50%,
       transparent 82%
     );
 }
