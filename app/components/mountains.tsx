@@ -33,6 +33,9 @@ const [far, mid, near] = RIDGES.map(silhouette);
 const TRACE = "animate-mountains-trace [animation-delay:var(--trace-at)]";
 const FILLS_IN = `trace-fill ${TRACE}`;
 const LIGHT_RUNS = `trace-tip ${TRACE}`;
+// the sunset comes up as a glow while they open: a mask's edge would show
+// against the sky as a hard upright line
+const GLOWS = "animate-dusk-rise [animation-delay:var(--trace-at)]";
 // the city's first lights come on as the trace nears the sides, and each
 // wave after them (a shape's own `--wave`) a third of a second later
 const LIGHTS_COME_ON =
@@ -101,8 +104,11 @@ export default function Mountains({ traceAt, held }: MountainsProps) {
       {/* the last of the sunset, from behind the mountains to well up the sky */}
       <div
         data-mountains-dusk
-        className={`absolute inset-x-0 bottom-0 h-[78svh] dusk motion-reduce:animate-none ${filledIn}`}
-      />
+        className={`absolute inset-x-0 bottom-0 h-[78svh] motion-reduce:animate-none ${traced ? GLOWS : waiting}`}
+      >
+        {/* fainter on a screen so short that the hero's text lies over it */}
+        <div className="size-full dusk [@media(max-height:500px)]:opacity-45" />
+      </div>
       {/* the far ridge is apart from everything in front of it, so the light
           can run along the peaks behind the city's towers */}
       <div

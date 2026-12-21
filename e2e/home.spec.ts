@@ -70,6 +70,7 @@ test.describe("homepage", () => {
       return {
         drawn: after.content !== "none",
         text: el.dataset.shine,
+        breaks: after.whiteSpace,
         animation: after.animationName,
       };
     });
@@ -77,6 +78,7 @@ test.describe("homepage", () => {
     expect(shine).toEqual({
       drawn: true,
       text: "casey\nkelly-ajbani",
+      breaks: "pre",
       animation: "shine",
     });
     expect(

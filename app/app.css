@@ -32,6 +32,7 @@
   --animate-mountains-trace: mountains-trace 1.4s cubic-bezier(0.55, 0, 0.2, 1)
     backwards;
   --animate-city-lights: city-lights 0.5s ease-out backwards;
+  --animate-dusk-rise: fade-in-fast 1.4s ease-out backwards;
   --animate-fade-in-fast: fade-in-fast 2.5s ease-out forwards;
   --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   --animate-fade-left: fade-left 3s ease-in-out forwards;
@@ -204,11 +205,6 @@
   }
 }
 
-/*
-  A soft blob of light in the element's text colour: the falloff of a blurred
-  disc, drawn as a gradient so nothing has to be blurred again on every frame
-  it drifts.
-*/
 /* The sky just after sunset: orange on the horizon, through pink and violet,
    to nothing where the night takes over, with the glow of the sun that has
    gone spread low along the peaks. */
@@ -251,6 +247,11 @@
   );
 }
 
+/*
+  A soft blob of light in the element's text colour: the falloff of a blurred
+  disc, drawn as a gradient so nothing has to be blurred again on every frame
+  it drifts.
+*/
 @utility nebula {
   background-image: radial-gradient(
     closest-side,

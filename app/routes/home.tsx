@@ -79,7 +79,7 @@ const specialties = [
   "delightful micro-interactions",
   "fast, resilient frontends",
 ];
-const SCRAMBLE_CHARS = "01<>/{}[]=+*#$";
+const SCRAMBLE_CHARS = "01/{}[]=+*#$";
 
 // how far the name tilts toward the cursor, in degrees
 const MAX_TILT = 9;
@@ -152,8 +152,8 @@ export default function Home() {
         });
 
         // The sky's burst spells the name in stardust first, so the intro
-        // waits for it, then lets the letters resolve where the dust has
-        // gathered, from the middle outward as the dust arrived
+        // waits for it, then lets the letters resolve where the stardust
+        // has gathered, from the middle outward as it arrived
         const intro = gsap.timeline({
           paused: true,
           defaults: { ease: "expo.out" },
@@ -375,7 +375,7 @@ export default function Home() {
                   reloadDocument={item.reloadDocument}
                   prefetch={item.prefetch}
                   data-magnetic
-                  className="block px-2 py-2 text-[0.8125rem] font-medium sm:px-3 sm:text-sm transition-colors duration-300 rounded-md text-zinc-200 hover:text-white focus-visible:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-300/70"
+                  className="block px-2 py-2 text-[0.8125rem] max-[359px]:px-1.5 max-[359px]:text-xs font-medium sm:px-3 sm:text-sm transition-colors duration-300 rounded-md text-zinc-200 hover:text-white focus-visible:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-300/70"
                 >
                   {item.name}
                 </Link>
@@ -400,7 +400,7 @@ export default function Home() {
           ref={headingRef}
           aria-label={name}
           data-shine={lines.join("\n")}
-          className="relative w-fit transform-3d [font-kerning:none] text-[min(16vw,20svh)] leading-[0.96] tracking-tight text-white text-shadow-[0_0_60px_rgb(165_180_252/0.25)] cursor-default font-display md:text-[min(12.4vw,20svh)] whitespace-nowrap after:content-[attr(data-shine)] after:whitespace-pre after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
+          className="relative w-fit transform-3d [font-kerning:none] text-[min(16vw,20svh)] leading-[0.96] tracking-tight text-white text-shadow-[0_0_60px_rgb(165_180_252/0.25)] cursor-default font-display md:text-[min(12.4vw,20svh)] whitespace-nowrap after:content-[attr(data-shine)] after:whitespace-pre after:absolute after:inset-x-0 after:top-0 after:-bottom-[0.2em] after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {lines.map((line, row) => (
             <Fragment key={line}>
@@ -441,7 +441,7 @@ export default function Home() {
           <span className="text-zinc-500"> $ </span>
           building{" "}
           {/* on its own line on a phone, where the longer specialties would
-              wrap and push the summary down each time one came round */}
+              wrap and push the hero summary down each time one came round */}
           <span className="max-sm:block">
             <span data-specialty className="text-white">
               {specialties[0]}
@@ -452,10 +452,10 @@ export default function Home() {
           </span>
         </p>
         <div data-summary className="intro-hidden">
-          <p className="max-w-sm pl-4 text-[0.9375rem] leading-relaxed border-l-2 border-orange-300 text-zinc-200">
+          <p className="max-w-sm pl-4 text-pretty text-[0.9375rem] leading-relaxed border-l-2 border-orange-300 text-zinc-200">
             Senior software engineer in Denver, CO. 10+ years building
-            accessible web products at healthcare, fintech, and e-commerce
-            startups.
+            accessible web products at healthcare, fintech, and{" "}
+            <span className="whitespace-nowrap">e-commerce</span> startups.
           </p>
         </div>
       </div>

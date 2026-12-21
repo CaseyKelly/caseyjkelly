@@ -76,7 +76,13 @@ describe("Mountains", () => {
 
     const root = container.querySelector<HTMLElement>("[data-mountains]");
     expect(root?.style.getPropertyValue("--trace-at")).toBe("1.25s");
-    for (const name of ["dusk", "peaks", "foothills"]) {
+    // the sunset glows up as the ridges open, with no edge of its own
+    expect(part(container, "dusk")).toHaveClass("animate-dusk-rise");
+    expect(part(container, "dusk")).not.toHaveClass(
+      "intro-hidden",
+      "trace-fill",
+    );
+    for (const name of ["peaks", "foothills"]) {
       expect(part(container, name)).toHaveClass("animate-mountains-trace");
       expect(part(container, name)).not.toHaveClass("intro-hidden");
     }
