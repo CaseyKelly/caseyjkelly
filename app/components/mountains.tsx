@@ -1,5 +1,5 @@
 import React, { type CSSProperties, type ReactNode } from "react";
-import { LAYERS } from "../lib/denver";
+import { GLOW, LAYERS } from "../lib/denver";
 import { PANORAMA, RIDGES, silhouette } from "../lib/mountains";
 
 interface MountainsProps {
@@ -8,6 +8,12 @@ interface MountainsProps {
    * known, they stay out of sight.
    */
   traceAt?: number;
+  /**
+   * Stay out of sight for as long as it takes to be given `traceAt`. Without
+   * it they fade in by themselves after a while, which is what a prerendered
+   * page needs in case its script never runs.
+   */
+  held?: boolean;
 }
 
 // Haze pools low, so each ridge is lighter at its foot than along its crest,
@@ -50,6 +56,8 @@ function Haze({ name }: { name: keyof typeof PAINT }) {
   );
 }
 
+const VIEW_BOX = `0 0 ${PANORAMA.width} ${PANORAMA.height}`;
+
 /**
  * A drawing in the panorama's own units, at its own proportions: cropped at
  * the sides on a narrow screen, and only ever stretched wider, on a screen
@@ -59,7 +67,7 @@ function Panorama({ children }: { children: ReactNode }) {
   return (
     <svg
       className="absolute bottom-0 left-1/2 h-full w-[max(100%,calc(var(--spacing-mountains)*8))] -translate-x-1/2"
-      viewBox={`0 0 ${PANORAMA.width} ${PANORAMA.height}`}
+      viewBox={VIEW_BOX}
       preserveAspectRatio="none"
     >
       {children}
@@ -74,9 +82,10 @@ function Panorama({ children }: { children: ReactNode }) {
  * peaks from the middle of the page, the mountains fill in behind it, and
  * the city's lights come on. With reduced motion it is all simply there.
  */
-export default function Mountains({ traceAt }: MountainsProps) {
+export default function Mountains({ traceAt, held }: MountainsProps) {
   const traced = traceAt !== undefined;
-  const filledIn = traced ? FILLS_IN : "intro-hidden";
+  const waiting = held ? "opacity-0 motion-reduce:opacity-100" : "intro-hidden";
+  const filledIn = traced ? FILLS_IN : waiting;
 
   return (
     <div
@@ -91,6 +100,7 @@ export default function Mountains({ traceAt }: MountainsProps) {
     >
       {/* the last of the sunset, from behind the mountains to well up the sky */}
       <div
+        data-mountains-dusk
         className={`absolute inset-x-0 bottom-0 h-[78svh] dusk motion-reduce:animate-none ${filledIn}`}
       />
       {/* the far ridge is apart from everything in front of it, so the light
@@ -138,22 +148,23 @@ export default function Mountains({ traceAt }: MountainsProps) {
         <Panorama>
           <defs>
             <Haze name="mid" />
-            <Haze name="near" />
+          </defs>
+          <path d={mid} fill="url(#mountains-mid)" />
+        </Panorama>
+        {/* downtown Denver, between the foothills and the rise in front, with
+            the glow of its streets behind it. It keeps its own proportions
+            on a screen wide enough to stretch the ridges */}
+        <svg
+          className="absolute bottom-0 left-1/2 h-full w-[calc(var(--spacing-mountains)*8)] -translate-x-1/2"
+          viewBox={VIEW_BOX}
+        >
+          <defs>
             <radialGradient id="mountains-city-glow">
               <stop stopColor="#fbbf24" stopOpacity="0.16" />
               <stop offset="1" stopColor="#fbbf24" stopOpacity="0" />
             </radialGradient>
           </defs>
-          <path d={mid} fill="url(#mountains-mid)" />
-          {/* downtown Denver, between the foothills and the rise in front,
-              with the glow of its streets behind it */}
-          <ellipse
-            cx={PANORAMA.width / 2}
-            cy="262"
-            rx="270"
-            ry="130"
-            fill="url(#mountains-city-glow)"
-          />
+          <ellipse {...GLOW} fill="url(#mountains-city-glow)" />
           <g data-city>
             {LAYERS.map(({ d, wave, ...paint }, index) => (
               <path
@@ -174,6 +185,11 @@ export default function Mountains({ traceAt }: MountainsProps) {
               />
             ))}
           </g>
+        </svg>
+        <Panorama>
+          <defs>
+            <Haze name="near" />
+          </defs>
           <path d={near} fill="url(#mountains-near)" />
         </Panorama>
       </div>

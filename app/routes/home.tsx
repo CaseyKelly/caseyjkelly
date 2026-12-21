@@ -9,6 +9,7 @@ import {
   RELEASE_SECONDS,
   STARDUST_SECONDS,
   headStart,
+  MAX_SKY_WAIT,
 } from "../lib/starfield";
 import { WRITING_PATH } from "../lib/posts";
 import { profile } from "../lib/profile";
@@ -87,8 +88,6 @@ const LIFT_RADIUS = 240;
 const MAX_LIFT = 18;
 // share of the cursor's offset that a nav link follows
 const MAGNET_STRENGTH = 0.35;
-// seconds the intro waits to hear from the sky before starting on its own
-const MAX_SKY_WAIT = 1;
 
 const title = "Casey Kelly-Ajbani | Senior Software Engineer in Denver";
 const HOME_URL = `${SITE_URL}/`;

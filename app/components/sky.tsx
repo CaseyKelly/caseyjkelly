@@ -1,8 +1,8 @@
-import React, { useState, type RefObject } from "react";
+import React, { useEffect, useState, type RefObject } from "react";
 import Constellation from "./constellation";
 import Mountains from "./mountains";
 import { TRACE_AT } from "../lib/mountains";
-import { headStart } from "../lib/starfield";
+import { headStart, MAX_SKY_WAIT } from "../lib/starfield";
 
 interface SkyProps {
   className?: string;
@@ -30,8 +30,31 @@ export default function Sky({
   onBurst,
   mountains = false,
 }: SkyProps) {
-  // seconds until the mountains' trace begins, known once the burst has
+  // seconds until the mountains' trace begins, known once the burst has.
+  // The first to ask sets it: a burst that comes after the sky was given up
+  // on mustn't trace the mountains a second time
   const [traceAt, setTraceAt] = useState<number>();
+  const trace = (spelled: boolean) =>
+    setTraceAt((at) => at ?? TRACE_AT - headStart(spelled));
+  // Until the page is running, the prerendered mountains fade in by
+  // themselves after a while. From here on the sky holds them for its burst
+  const [held, setHeld] = useState(false);
+
+  useEffect(() => {
+    if (!mountains) return;
+    setHeld(true);
+    // A sky that never answers mustn't leave the mountains hidden. Waiting
+    // for a frame as well keeps a tab opened in the background, where the
+    // sky can't draw yet, from tracing them before anyone is looking
+    let frame = 0;
+    const timer = setTimeout(() => {
+      frame = requestAnimationFrame(() => trace(false));
+    }, MAX_SKY_WAIT * 1000);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [mountains]);
 
   return (
     <div
@@ -48,11 +71,11 @@ export default function Sky({
         className="absolute inset-0"
         stardust={stardust}
         onBurst={(spelled) => {
-          if (mountains) setTraceAt(TRACE_AT - headStart(spelled));
+          if (mountains) trace(spelled);
           onBurst?.(spelled);
         }}
       />
-      {mountains && <Mountains traceAt={traceAt} />}
+      {mountains && <Mountains traceAt={traceAt} held={held} />}
     </div>
   );
 }

@@ -79,6 +79,9 @@ export const NAME_FORMS_AT = 0.75;
  * How far into the opening a burst begins: with no stardust to watch gather,
  * whatever follows the burst skips to just before the name would have formed.
  */
+/** seconds the page waits to hear from the sky before opening without it */
+export const MAX_SKY_WAIT = 1;
+
 export function headStart(spelled: boolean): number {
   return spelled ? 0 : NAME_FORMS_AT - 0.1;
 }

@@ -16,6 +16,15 @@ describe("Mountains", () => {
     // the foothills, then the whole city in the order it is painted, then
     // the rise in front
     const drawn = Array.from(foothills?.querySelectorAll("path") ?? []);
+    // the ridges stretch to fill a wide screen and the city never does
+    expect(
+      Array.from(foothills?.querySelectorAll("svg") ?? [], (svg) =>
+        svg.getAttribute("preserveAspectRatio"),
+      ),
+    ).toEqual(["none", null, "none"]);
+    expect(foothills?.querySelector("[data-city]")?.closest("svg")).toBe(
+      foothills?.querySelectorAll("svg")[1],
+    );
     const city = Array.from(
       foothills?.querySelectorAll("[data-city] path") ?? [],
     );
@@ -40,12 +49,26 @@ describe("Mountains", () => {
   it("stays out of sight until it knows when to trace itself in", () => {
     const { container } = render(<Mountains />);
 
-    expect(part(container, "peaks")).toHaveClass("intro-hidden");
-    expect(part(container, "foothills")).toHaveClass("intro-hidden");
+    for (const name of ["dusk", "peaks", "foothills"]) {
+      expect(part(container, name)).toHaveClass("intro-hidden");
+    }
     expect(part(container, "light")).toBeNull();
     expect(
       container.querySelector("[class*='animate-city-lights']"),
     ).toBeNull();
+  });
+
+  it("waits for as long as it takes once it is held", () => {
+    const { container } = render(<Mountains held />);
+
+    for (const name of ["dusk", "peaks", "foothills"]) {
+      // hidden with no fallback to show it, except where nothing will move
+      expect(part(container, name)).toHaveClass(
+        "opacity-0",
+        "motion-reduce:opacity-100",
+      );
+      expect(part(container, name)).not.toHaveClass("intro-hidden");
+    }
   });
 
   it("traces itself in from the moment it is given", () => {
@@ -53,7 +76,7 @@ describe("Mountains", () => {
 
     const root = container.querySelector<HTMLElement>("[data-mountains]");
     expect(root?.style.getPropertyValue("--trace-at")).toBe("1.25s");
-    for (const name of ["peaks", "foothills"]) {
+    for (const name of ["dusk", "peaks", "foothills"]) {
       expect(part(container, name)).toHaveClass("animate-mountains-trace");
       expect(part(container, name)).not.toHaveClass("intro-hidden");
     }

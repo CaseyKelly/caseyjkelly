@@ -1,8 +1,9 @@
 import { act, render } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type Constellation from "./constellation";
 import { TRACE_AT } from "../lib/mountains";
+import { MAX_SKY_WAIT } from "../lib/starfield";
 import Sky from "./sky";
 
 // the stars can't draw in jsdom; this stands in for them and keeps what the
@@ -47,10 +48,34 @@ describe("Sky", () => {
       ]);
     });
 
-    it("keeps them out of sight until the burst", () => {
+    it("holds them out of sight until the burst", () => {
       const { container } = render(<Sky mountains />);
 
-      expect(peaks(container)).toHaveClass("intro-hidden");
+      // the page is running, so nothing shows them before the sky does
+      expect(peaks(container)).toHaveClass("opacity-0");
+      expect(peaks(container)).not.toHaveClass("intro-hidden");
+    });
+
+    describe("when the sky is late", () => {
+      afterEach(() => vi.useRealTimers());
+
+      it("traces them without it, and only once", () => {
+        vi.useFakeTimers();
+        const { container } = render(<Sky mountains />);
+
+        act(() => vi.advanceTimersByTime(MAX_SKY_WAIT * 1000 + 100));
+
+        expect(peaks(container)).toHaveClass("animate-mountains-trace");
+        const traceAt =
+          mountains(container)?.style.getPropertyValue("--trace-at");
+
+        // the burst turns up after all
+        act(() => constellation.onBurst?.(true));
+
+        expect(mountains(container)?.style.getPropertyValue("--trace-at")).toBe(
+          traceAt,
+        );
+      });
     });
 
     it("traces them once the stardust has spelled the name", () => {

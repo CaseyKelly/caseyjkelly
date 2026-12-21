@@ -162,14 +162,16 @@ test.describe("homepage", () => {
   }) => {
     await page.goto("/");
 
-    // the light is only there once the trace is under way, and is out of
-    // sight again when it has run off both sides of the page
-    await expect(page.locator("[data-mountains-light]")).toHaveCSS(
-      "visibility",
-      "hidden",
-      { timeout: 8000 },
+    // the light shows while the trace runs, with the mountains opening
+    // behind it, and is out of sight again when it has run off both sides
+    const light = page.locator("[data-mountains-light]");
+    await expect(light).toHaveCSS("visibility", "visible");
+    await expect(page.locator("[data-mountains-peaks]")).toHaveCSS(
+      "animation-name",
+      "mountains-trace",
     );
-    for (const part of ["peaks", "foothills"]) {
+    await expect(light).toHaveCSS("visibility", "hidden", { timeout: 8000 });
+    for (const part of ["dusk", "peaks", "foothills"]) {
       const ridges = page.locator(`[data-mountains-${part}]`);
       await expect(ridges).toHaveCSS("opacity", "1");
       // the mask that opened over them is gone, not left wide open
