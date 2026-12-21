@@ -5,7 +5,7 @@
  * sky-renderer.ts draws what this describes.
  */
 
-export type Random = () => number;
+import type { Random } from "./random";
 
 export interface Point {
   x: number;
@@ -75,6 +75,13 @@ export const ACCENT = [165 / 255, 180 / 255, 252 / 255];
 export const BURST_SECONDS = 2.9;
 /** seconds after the burst when the stardust reads as the name */
 export const NAME_FORMS_AT = 0.75;
+/**
+ * How far into the opening a burst begins: with no stardust to watch gather,
+ * whatever follows the burst skips to just before the name would have formed.
+ */
+export function headStart(spelled: boolean): number {
+  return spelled ? 0 : NAME_FORMS_AT - 0.1;
+}
 /** how long a mote of stardust takes to fade once it lets go */
 export const RELEASE_SECONDS = 0.8;
 /** how far a mote floats off while it fades */

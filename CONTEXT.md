@@ -25,7 +25,7 @@ _Avoid_: 404 page, error page (the error page is what shows when a page breaks)
 ### Home
 
 **Hero**:
-All of Home's content: Casey's name, the tagline, the primary nav and the hero summary.
+All of Home's content: Casey's name, the tagline, the primary nav and the hero summary. It is set like a poster, with the name large on two lines above the mountains.
 _Avoid_: banner, splash, landing, header
 
 **Tagline**:
@@ -37,7 +37,7 @@ One kind of work Casey does, as the tagline names it: by outcome, never by techn
 _Avoid_: skill, tech, stack
 
 **Intro**:
-The hero's opening animation. The burst spells Casey's name in stardust, the letters show over it, and the rest of the hero follows in turn. If it can't run, each part fades in on its own a moment later; with reduced motion, everything shows at once.
+The hero's opening animation. The burst spells Casey's name in stardust, the letters show over it, and the rest of the hero follows in turn while the mountains are traced in below. If it can't run, each part fades in on its own a moment later; with reduced motion, everything shows at once.
 _Avoid_: entrance, reveal
 
 **Burst**:
@@ -48,8 +48,12 @@ _Avoid_: explosion, big bang
 The motes that fly out with the burst on the home page, settle on the letters of Casey's name, and drift off once the letters show.
 _Avoid_: particles, dust
 
+**Mountains**:
+The Front Range along the foot of Home's sky, in front of the stars, with Denver's skyline at its feet and the last of the sunset behind it. The intro traces them in: a light runs out along the peaks from the middle of the page, the sunset and the ridges fill in behind it, and the city's windows come on. No sub-page has them.
+_Avoid_: range, hills, backdrop, landscape
+
 **Hero summary**:
-The one-paragraph description of Casey at the foot of the hero.
+The one-paragraph description of Casey in the hero, below the name.
 _Avoid_: summary (on its own, that's a Project's), intro, bio, blurb
 
 ### Sub-pages

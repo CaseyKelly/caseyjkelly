@@ -4,6 +4,7 @@ import {
   CURSOR_RADIUS,
   DRIFT,
   MAX_RIBBON_VERTICES,
+  NAME_FORMS_AT,
   PARALLAX,
   PARTICLE_FLOATS,
   RELEASE_SECONDS,
@@ -13,23 +14,13 @@ import {
   createDust,
   createMeteor,
   createStars,
+  headStart,
   linkStars,
   settle,
   starsFor,
   streakMeteor,
-  type Random,
 } from "./starfield";
-
-// mulberry32: the same sky every run
-const seeded = (seed: number): Random => {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
+import { seeded } from "./random";
 
 const view = { width: 1000, height: 500 };
 const centre = { x: 0.5, y: 0.5 };
@@ -59,6 +50,17 @@ const each = (particles: Float32Array) =>
   Array.from({ length: particles.length / PARTICLE_FLOATS }, (_, i) =>
     particles.subarray(i * PARTICLE_FLOATS, (i + 1) * PARTICLE_FLOATS),
   );
+
+describe("headStart", () => {
+  it("starts from the beginning when there is stardust to watch gather", () => {
+    expect(headStart(true)).toBe(0);
+  });
+
+  it("skips to just before the name forms when there is none", () => {
+    expect(headStart(false)).toBeGreaterThan(0);
+    expect(headStart(false)).toBeLessThan(NAME_FORMS_AT);
+  });
+});
 
 describe("starsFor", () => {
   it("draws more stars in a bigger view, up to a cap", () => {

@@ -67,10 +67,18 @@ test.describe("homepage", () => {
     const heading = page.getByRole("heading", { level: 1 });
     const shine = await heading.evaluate((el) => {
       const after = getComputedStyle(el, "::after");
-      return { content: after.content, animation: after.animationName };
+      return {
+        drawn: after.content !== "none",
+        text: el.dataset.shine,
+        animation: after.animationName,
+      };
     });
-    expect(shine.content).toBe('"casey\u00a0kelly-ajbani"');
-    expect(shine.animation).toBe("shine");
+    // the overlay breaks where the heading does, a line to each name
+    expect(shine).toEqual({
+      drawn: true,
+      text: "casey\nkelly-ajbani",
+      animation: "shine",
+    });
     expect(
       await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),
     ).toBe("casey kelly-ajbani");
@@ -119,9 +127,11 @@ test.describe("homepage", () => {
     await page.goto("/");
 
     // the intro doesn't wait for a burst that will never come
-    await expect(page.locator("h1 span").first()).toHaveCSS("opacity", "1", {
-      timeout: 2500,
-    });
+    await expect(page.locator("[data-char]").first()).toHaveCSS(
+      "opacity",
+      "1",
+      { timeout: 2500 },
+    );
     await expect(
       page.getByRole("navigation", { name: "Primary" }),
     ).toBeVisible();
@@ -136,7 +146,50 @@ test.describe("homepage", () => {
       "opacity",
       "1",
     );
-    await expect(page.locator("h1 span").first()).toHaveCSS("opacity", "1");
+    await expect(page.locator("[data-char]").first()).toHaveCSS("opacity", "1");
+    // and so are the mountains, with nothing tracing them in. The light is
+    // only in the page once the trace has been set going
+    const light = page.locator("[data-mountains-light]");
+    await expect(light).toBeAttached();
+    await expect(light).toBeHidden();
+    const peaks = page.locator("[data-mountains-peaks]");
+    await expect(peaks).toHaveCSS("opacity", "1");
+    await expect(peaks).toHaveCSS("animation-name", "none");
+  });
+
+  test("traces the mountains in and leaves them uncovered", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // the light is only there once the trace is under way, and is out of
+    // sight again when it has run off both sides of the page
+    await expect(page.locator("[data-mountains-light]")).toHaveCSS(
+      "visibility",
+      "hidden",
+      { timeout: 8000 },
+    );
+    for (const part of ["peaks", "foothills"]) {
+      const ridges = page.locator(`[data-mountains-${part}]`);
+      await expect(ridges).toHaveCSS("opacity", "1");
+      // the mask that opened over them is gone, not left wide open
+      await expect(ridges).toHaveCSS("mask-image", "none");
+    }
+    // every light in the city is on, as bright as its shape asks to be
+    const lights = page.locator("[data-city] .animate-city-lights");
+    await expect
+      .poll(() =>
+        lights.evaluateAll(
+          (shapes) =>
+            shapes.length > 0 &&
+            shapes.every(
+              (shape) =>
+                getComputedStyle(shape).opacity ===
+                (shape.getAttribute("opacity") ?? "1"),
+            ),
+        ),
+      )
+      .toBe(true);
   });
 
   test("reveals the page and cycles the tagline", async ({ page }) => {

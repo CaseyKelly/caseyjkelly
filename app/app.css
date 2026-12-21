@@ -13,8 +13,21 @@
 
   --animate-fade-in: fade-in 3s ease-in-out forwards;
   --animate-letter-in: letter-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  --animate-shine: shine 7s ease-in-out 1.6s infinite;
+  /* backwards, so the band waits off to one side instead of resting on the
+     last letter until its first sweep */
+  --animate-shine: shine 7s ease-in-out 1.6s infinite backwards;
+  /* How tall the mountains stand along the foot of Home's sky: a third of a
+     short screen, less the room the hero needs above them */
+  --spacing-mountains: clamp(6.5rem, calc(34svh - 5rem), 22rem);
   --animate-nebula: nebula 22s ease-in-out infinite alternate;
+  /* The mountains, and the sunset behind them, fill in behind a light running
+     out along the peaks. All of them run this one animation, each over a mask
+     of its own, so they keep the same time and curve. Each starts when its
+     element's own animation-delay says, since a delay written here would be
+     worked out once, for the whole page */
+  --animate-mountains-trace: mountains-trace 1.4s cubic-bezier(0.55, 0, 0.2, 1)
+    backwards;
+  --animate-city-lights: city-lights 0.5s ease-out backwards;
   --animate-fade-in-fast: fade-in-fast 2.5s ease-out forwards;
   --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   --animate-fade-left: fade-left 3s ease-in-out forwards;
@@ -68,6 +81,25 @@
       opacity: 1;
       transform: translateY(0) scale(1);
       filter: blur(0);
+    }
+  }
+  /* The element's own mask (`--trace-mask`) opening from the middle of the
+     page until its ends are off the sides. It lives in the keyframes alone,
+     so nothing is left masked once it has run, and an element that is
+     otherwise invisible shows only while it runs */
+  @keyframes mountains-trace {
+    from {
+      visibility: visible;
+      mask: var(--trace-mask) 50% 0 / 0% 100% no-repeat;
+    }
+    to {
+      visibility: visible;
+      mask: var(--trace-mask) 50% 0 / 125% 100% no-repeat;
+    }
+  }
+  @keyframes city-lights {
+    from {
+      opacity: 0;
     }
   }
   @keyframes nebula {
@@ -153,8 +185,9 @@
 }
 
 /*
-  Hidden until a GSAP intro reveals it. GSAP clears the animation as it takes
-  over; if the script never runs, the element still fades in on its own.
+  Hidden until the intro takes it over: GSAP clears the animation on the
+  hero's parts, and the mountains swap this class for their trace. If the
+  script never runs, the element still fades in on its own.
 */
 @utility intro-hidden {
   opacity: 0;
@@ -171,6 +204,48 @@
   disc, drawn as a gradient so nothing has to be blurred again on every frame
   it drifts.
 */
+/* The sky just after sunset: orange on the horizon, through pink and violet,
+   to nothing where the night takes over, with the glow of the sun that has
+   gone spread low along the peaks. */
+@utility dusk {
+  background-image:
+    radial-gradient(60vw 30% at 50% 78%, rgb(253 186 116 / 0.5), transparent),
+    linear-gradient(
+      to top,
+      rgb(251 146 60 / 0.95) 0%,
+      rgb(249 115 98 / 0.78) 16%,
+      rgb(219 82 140 / 0.5) 31%,
+      rgb(124 92 220 / 0.28) 50%,
+      transparent 82%
+    );
+}
+
+/* What the mountains' trace opens over the things that fill in: soft at both
+   ends. A tenth of the mask at each end is what is off the page once it has
+   opened. */
+@utility trace-fill {
+  --trace-mask: linear-gradient(
+    90deg,
+    transparent,
+    #000 10%,
+    #000 90%,
+    transparent
+  );
+}
+
+/* The same opening for the light, of which only the two ends show: bright at
+   the tip, where the mountains have yet to appear, and fading back along the
+   ridge. */
+@utility trace-tip {
+  --trace-mask: linear-gradient(
+    90deg,
+    #000,
+    transparent 10%,
+    transparent 90%,
+    #000
+  );
+}
+
 @utility nebula {
   background-image: radial-gradient(
     closest-side,

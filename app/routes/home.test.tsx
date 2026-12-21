@@ -34,6 +34,16 @@ describe("Home page", () => {
     );
   });
 
+  it("breaks the shine where the name breaks", () => {
+    renderWithRouter(Home);
+
+    const heading = screen.getByRole("heading", { level: 1 });
+    const lines = Array.from(heading.children, (line) => line.textContent);
+    expect(lines).toEqual(["casey", "kelly-ajbani"]);
+    // the overlay is drawn from this attribute, over the letters
+    expect(heading.dataset.shine).toBe(lines.join("\n"));
+  });
+
   it("describes the site, the profile page and Casey as linked data", () => {
     const ld = meta().find((tag) => "script:ld+json" in tag) as {
       "script:ld+json": { "@graph": Record<string, unknown>[] };
@@ -190,6 +200,11 @@ describe("Home intro", () => {
       expect(sky.stardust?.current).toBe(
         screen.getByRole("heading", { level: 1 }),
       );
+    });
+
+    it("asks the sky for its mountains", () => {
+      renderWithRouter(Home);
+      expect(sky.mountains).toBe(true);
     });
 
     it("holds the name back until the sky's burst begins", () => {

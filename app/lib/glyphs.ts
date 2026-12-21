@@ -1,4 +1,4 @@
-import type { Random } from "./starfield";
+import type { Random } from "./random";
 
 // the mask is drawn at twice the text's size so points land on thin strokes
 const SCALE = 2;
