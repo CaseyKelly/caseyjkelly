@@ -98,7 +98,7 @@ describe("createStars", () => {
       expect(particle[DELAY] + particle[FLIGHT]).toBeLessThanOrEqual(
         BURST_SECONDS,
       );
-      expect(particle[RELEASE]).toBeGreaterThan(1e6);
+      expect(particle[RELEASE]).toBeGreaterThan(1e4);
     }
   });
 

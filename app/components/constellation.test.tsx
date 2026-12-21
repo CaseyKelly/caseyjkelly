@@ -1,4 +1,4 @@
-import React, { createRef } from "react";
+import React, { StrictMode, createRef } from "react";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scatterOverText } from "../lib/glyphs";
@@ -15,13 +15,11 @@ const TRIANGLES = 4;
 
 // Stands in for a WebGL context: every method is a spy, made on first use
 function createGl() {
-  const loseContext = vi.fn();
   const spies = new Map<string, ReturnType<typeof vi.fn>>();
   const fixed: Record<string, unknown> = { POINTS, TRIANGLES };
   const answers: Record<string, () => unknown> = {
     getProgramParameter: () => true,
     getParameter: () => new Float32Array([1, 64]),
-    getExtension: () => ({ loseContext }),
   };
   const gl = new Proxy(fixed, {
     get(_, name: string) {
@@ -34,7 +32,6 @@ function createGl() {
   const calls = (name: string) => spies.get(name)?.mock.calls ?? [];
   return {
     gl,
-    loseContext,
     calls,
     drawn: (mode: number) =>
       calls("drawArrays").filter(([drawnMode]) => drawnMode === mode).length,
@@ -219,15 +216,33 @@ describe("Constellation", () => {
     });
   });
 
-  it("links stars to the cursor", () => {
+  it("links stars to the cursor once they have landed", () => {
     mount();
     frame(16);
-    expect(webgl.drawn(TRIANGLES)).toBe(0);
-
     pointer("pointermove", { clientX: 400, clientY: 300 });
     frame(32);
     frame(48);
+    // mid-burst the stars are still in flight, with nothing to draw a line to
+    expect(webgl.drawn(TRIANGLES)).toBe(0);
+
+    frame(3000);
+    frame(3016);
     expect(webgl.drawn(TRIANGLES)).toBeGreaterThan(0);
+  });
+
+  it("draws once per frame when React runs its effect twice", () => {
+    const onBurst = vi.fn();
+    mountedAt = performance.now();
+    render(
+      <StrictMode>
+        <Constellation onBurst={onBurst} />
+      </StrictMode>,
+    );
+    frame(16);
+    expect(webgl.calls("drawArrays")).toEqual([[POINTS, 0, 300]]);
+    expect(onBurst).toHaveBeenCalledOnce();
+    // losing the context in cleanup would leave the second run nothing to draw with
+    expect(webgl.calls("getExtension")).toEqual([]);
   });
 
   it("launches a shooting star now and then", () => {
@@ -254,6 +269,21 @@ describe("Constellation", () => {
     pointer("pointermove", { clientX: 400, clientY: 300 });
     frame(7660);
     expect(webgl.drawn(POINTS)).toBe(before + 2);
+  });
+
+  it("redraws straight after a resize, which wipes the canvas", () => {
+    mount();
+    frame(16);
+    frame(3600);
+    frame(7600);
+    const before = webgl.drawn(POINTS);
+
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    // too soon after the last draw for a calm sky, were it not for the resize
+    frame(7610);
+    expect(webgl.drawn(POINTS)).toBe(before + 1);
   });
 
   it("draws a single still frame when the user prefers reduced motion", () => {
@@ -335,12 +365,14 @@ describe("Constellation", () => {
     // or the browser never offers the context back
     expect(lost.defaultPrevented).toBe(true);
     expect(frames).toHaveLength(0);
+    expect(canvas.style.visibility).toBe("hidden");
 
     act(() => {
       canvas.dispatchEvent(new Event("webglcontextrestored"));
     });
     // both shader programs are built again
     expect(webgl.calls("createProgram")).toHaveLength(4);
+    expect(canvas.style.visibility).toBe("");
     frame(5000);
     expect(webgl.drawn(POINTS)).toBe(2);
   });
@@ -356,6 +388,7 @@ describe("Constellation", () => {
     expect(removeWindowListener.mock.calls.map(([type]) => type)).toEqual(
       expect.arrayContaining(["resize", "pointermove", "pointerup"]),
     );
-    expect(webgl.loseContext).toHaveBeenCalledOnce();
+    // both shader programs are freed
+    expect(webgl.calls("deleteProgram")).toHaveLength(2);
   });
 });

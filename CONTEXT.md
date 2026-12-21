@@ -37,8 +37,16 @@ One kind of work Casey does, as the tagline names it: by outcome, never by techn
 _Avoid_: skill, tech, stack
 
 **Intro**:
-The hero's opening animation, which reveals each part of the hero in turn. If it can't run, each part fades in on its own a moment later; with reduced motion, everything shows at once.
+The hero's opening animation. The burst spells Casey's name in stardust, the letters show over it, and the rest of the hero follows in turn. If it can't run, each part fades in on its own a moment later; with reduced motion, everything shows at once.
 _Avoid_: entrance, reveal
+
+**Burst**:
+The sky's opening, when every star flies out from one point and lands in its place. On the home page it starts at Casey's name and sets the intro going; on every other page it starts mid-screen.
+_Avoid_: explosion, big bang
+
+**Stardust**:
+The motes that fly out with the burst on the home page, settle on the letters of Casey's name, and drift off once the letters show.
+_Avoid_: particles, dust
 
 **Hero summary**:
 The one-paragraph description of Casey at the foot of the hero.

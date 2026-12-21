@@ -31,7 +31,8 @@ const MAX_DPR = 2;
 const SPOTLIGHT_SIZE = 728;
 // how long the burst waits for the name's font before going ahead without stardust
 const FONT_WAIT_MS = 400;
-// with nothing moving but the drift and the twinkle, 30 frames a second is plenty
+// with nothing moving but the drift and the twinkle, a frame every 30ms is
+// plenty: every other one on a 60Hz screen
 const CALM_FRAME_MS = 30;
 // seconds: far enough past the burst that everything has landed
 const LANDED = 1e4;
@@ -168,7 +169,9 @@ export default function Constellation({
       const halfHeight = view.height / 2;
       const leanX = pointerOver ? (pointer.x - halfWidth) / halfWidth : 0;
       const leanY = pointerOver ? (pointer.y - halfHeight) / halfHeight : 0;
-      const strength = pointerOver ? 1 : 0;
+      const sinceBurst = (now - burstAt) / 1000;
+      // the cursor has nothing to pull or link until the stars have landed
+      const strength = pointerOver && sinceBurst > BURST_SECONDS ? 1 : 0;
       const moving =
         Math.abs(pull.x - pointer.x) + Math.abs(pull.y - pointer.y) > 0.3 ||
         Math.abs(pull.strength - strength) > 0.002 ||
@@ -180,7 +183,6 @@ export default function Constellation({
       parallax.y = ease(parallax.y, leanY, PARALLAX_EASE);
 
       const time = (now - mountedAt) / 1000;
-      const sinceBurst = (now - burstAt) / 1000;
       if (hasDust && sinceBurst > STARDUST_SECONDS) clearDust();
       if (!meteor && time > nextMeteorAt) {
         meteor = createMeteor(Math.random, view, time);
@@ -194,6 +196,8 @@ export default function Constellation({
     };
 
     const run = () => {
+      // never two loops at once, whatever order the font and the context arrive in
+      window.cancelAnimationFrame(frameId);
       if (still) draw(performance.now());
       else frameId = window.requestAnimationFrame(loop);
     };
@@ -201,9 +205,9 @@ export default function Constellation({
     const start = (ink: InkPoints | null) => {
       if (unmounted) return;
       resize();
-      const name = ink && stardust?.current?.getBoundingClientRect();
-      origin.x = name ? name.left + name.width / 2 : view.width / 2;
-      origin.y = name ? name.top + name.height / 2 : view.height / 2;
+      const spelled = ink && stardust?.current?.getBoundingClientRect();
+      origin.x = spelled ? spelled.left + spelled.width / 2 : view.width / 2;
+      origin.y = spelled ? spelled.top + spelled.height / 2 : view.height / 2;
       stars = createStars(Math.random, {
         x: origin.x / view.width,
         y: origin.y / view.height,
@@ -228,6 +232,8 @@ export default function Constellation({
       // the stardust was aimed at where the name used to be
       clearDust();
       resize();
+      // sizing the canvas wipes it, so the next frame has to draw
+      drawnAt = 0;
       if (still) draw(performance.now());
     };
 
@@ -272,6 +278,8 @@ export default function Constellation({
       // without this the browser never offers the context back
       event.preventDefault();
       window.cancelAnimationFrame(frameId);
+      // a canvas with no context shows as a blank box over the page
+      canvas.style.visibility = "hidden";
     };
 
     const onContextRestored = () => {
@@ -279,25 +287,26 @@ export default function Constellation({
       hasDust = false;
       resize();
       renderer?.setStars(stars);
+      canvas.style.visibility = "";
       run();
     };
 
-    const name = stardust?.current;
-    if (!name || still || !document.fonts) {
+    const text = stardust?.current;
+    if (!text || still || !document.fonts) {
       start(null);
-    } else if (document.fonts.check(fontOf(name))) {
-      start(scatterOverText(name, Math.random));
+    } else if (document.fonts.check(fontOf(text))) {
+      start(scatterOverText(text, Math.random));
     } else {
       // stardust aimed at the fallback font would miss the name once it swaps
       const tooLate = new Promise<boolean>((resolve) => {
         fontTimer = window.setTimeout(() => resolve(false), FONT_WAIT_MS);
       });
-      const loaded = document.fonts.load(fontOf(name)).then(
+      const loaded = document.fonts.load(fontOf(text)).then(
         () => true,
         () => false,
       );
       void Promise.race([loaded, tooLate]).then((ready) =>
-        start(ready ? scatterOverText(name, Math.random) : null),
+        start(ready ? scatterOverText(text, Math.random) : null),
       );
     }
 
@@ -323,8 +332,9 @@ export default function Constellation({
       );
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
-      // hand the GPU memory back now instead of whenever the canvas is collected
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      // The context itself has to survive: React's strict mode runs this
+      // effect twice on the same canvas, and a lost context never comes back
+      renderer?.dispose();
     };
   }, [stardust]);
 

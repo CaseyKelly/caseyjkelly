@@ -3,6 +3,7 @@ import {
   CURSOR_PULL,
   CURSOR_RADIUS,
   DRIFT,
+  FAR,
   MAX_RIBBON_VERTICES,
   PARALLAX,
   PARTICLE_FLOATS,
@@ -35,6 +36,8 @@ export interface SkyRenderer {
   /** Stardust flies with the stars until it is cleared with `null`. */
   setDust(dust: Float32Array | null): void;
   draw(frame: SkyFrame): void;
+  /** Frees what the renderer made, leaving the context usable. */
+  dispose(): void;
 }
 
 // GLSL wants a decimal point in every float
@@ -90,7 +93,7 @@ void main() {
   float apart = length(toward);
   float reach = max(0.0, 1.0 - apart / ${f(CURSOR_RADIUS)});
   position += toward / max(apart, 0.001)
-    * reach * reach * ${f(CURSOR_PULL)} * max(depth - 0.2, 0.0) * u_pull.z;
+    * reach * reach * ${f(CURSOR_PULL)} * max(depth - ${f(FAR)}, 0.0) * u_pull.z;
 
   // stardust glitters; stars twinkle slowly
   float rate = mix(9.0, 1.2, step(0.01, depth)) * (0.5 + fract(a_when.w * 3.7));
@@ -303,6 +306,14 @@ export function createSkyRenderer(
         gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 3 * BYTES);
         gl.drawArrays(gl.TRIANGLES, 0, frame.ribbonVertices);
       }
+    },
+
+    dispose() {
+      gl.deleteBuffer(starBuffer);
+      gl.deleteBuffer(dustBuffer);
+      gl.deleteBuffer(ribbonBuffer);
+      gl.deleteProgram(particles);
+      gl.deleteProgram(ribbons);
     },
   };
 }

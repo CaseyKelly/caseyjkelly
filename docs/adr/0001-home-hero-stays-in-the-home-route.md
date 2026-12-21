@@ -5,3 +5,7 @@ The hero's markup and its intro both live in `app/routes/home.tsx`, and GSAP fin
 ## Consequences
 
 The joins between markup and motion are strings, so they are guarded instead. Only the elements an intro tween actually targets leave the CSS fallback, so a selector that matches nothing leaves its element on the plain fade-in rather than hidden for good. `app/routes/home.test.tsx` runs the intro with motion allowed and fails if GSAP can't find a target or if any hidden part of the hero isn't taken over by the intro. Revisit if the hero gets a second caller.
+
+## The sky's part in the intro
+
+The sky draws the first part of the intro. Its burst spells the name in stardust, and `home.tsx` holds its timeline until the sky says the burst has begun. The two meet in three places: the ref on the `h1` that tells the sky what to spell, the `onBurst` callback, and the timings both import from `app/lib/starfield.ts`. That ref is the one exception to the rule above, because the sky is a separate component and can't use a selector scoped to the hero. If the sky never answers, the intro starts on its own after a second. `home.test.tsx` covers the ref, the wait and the fallback.

@@ -52,10 +52,12 @@ const PIXELS_PER_STAR = 1600;
 const BAND_SHARE = 0.6;
 const BAND_WIDTH = 0.075;
 /** depth is parallax: 0 never moves (stardust), stars run from far to near */
-const FAR = 0.2;
+export const FAR = 0.2;
 /** only stars this near are bright enough to join a constellation */
 const LINK_DEPTH = FAR + 0.3;
-const NEVER = 1e9;
+// far past any burst, yet small enough that a float can still tell it from
+// the same moment plus the time a mote takes to fade
+const NEVER = 1e5;
 
 /** how far past each edge a star drifts before it comes back in on the other side */
 export const WRAP_MARGIN = 20;
@@ -170,7 +172,7 @@ export function createDust(
     const y = targets[i * 2 + 1];
     const dx = x - origin.x;
     const dy = y - origin.y;
-    const far = Math.hypot(dx, dy) / reach;
+    const outward = Math.hypot(dx, dy) / reach;
     // thrown past its place and off to one side, so it has to curl back in
     const turn = (random() - 0.5) * 2.6;
     const overshoot = 1.15 + random() * 1.2;
@@ -193,9 +195,9 @@ export function createDust(
     dust[at + BRIGHTNESS] = 0.5 + random() * 0.5;
     dust[at + TEMPERATURE] = 0.55 + random() * 0.45;
     dust[at + DEPTH] = 0;
-    dust[at + DELAY] = far * 0.16 + random() * 0.1;
+    dust[at + DELAY] = outward * 0.16 + random() * 0.1;
     dust[at + FLIGHT] = 0.85 + random() * 0.35;
-    dust[at + RELEASE] = HOLD_SECONDS + far * 0.25 + random() * 0.45;
+    dust[at + RELEASE] = HOLD_SECONDS + outward * 0.25 + random() * 0.45;
     dust[at + PHASE] = random() * TURN;
   }
   return dust;
@@ -310,8 +312,8 @@ export function linkStars(
   pull: Pull,
   pointer: Point,
   out: Float32Array,
-  vertices = 0,
 ): number {
+  let vertices = 0;
   if (pull.strength <= 0.002) return vertices;
   let linked = 0;
   for (let i = 0; i < count && linked < MAX_LINKED; i++) {

@@ -1,7 +1,20 @@
-import { screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, screen, within } from "@testing-library/react";
+import gsap from "gsap";
+import type { ComponentProps } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type Sky from "../components/sky";
 import { renderWithRouter } from "../test-utils";
 import Home, { meta } from "./home";
+
+// the sky can't draw in jsdom; this stands in for it and keeps what the hero
+// hands it, so a test can decide when the burst begins
+let sky: ComponentProps<typeof Sky>;
+vi.mock("../components/sky", () => ({
+  default: (props: ComponentProps<typeof Sky>) => {
+    sky = props;
+    return null;
+  },
+}));
 
 describe("Home page", () => {
   it("shows the name as a single accessible heading", () => {
@@ -146,6 +159,55 @@ describe("Home intro", () => {
       .map(([message]) => String(message))
       .filter((message) => message.startsWith("GSAP"));
     expect(gsapWarnings).toEqual([]);
+  });
+
+  describe("with the sky", () => {
+    // GSAP's clock, driven by hand
+    let clock: number;
+    const wait = (seconds: number) =>
+      act(() => {
+        clock += seconds;
+        gsap.updateRoot(clock);
+      });
+    const letterOpacities = () =>
+      new Set(
+        Array.from(
+          document.querySelectorAll<HTMLElement>("[data-char]"),
+          (letter) => letter.style.opacity,
+        ),
+      );
+
+    beforeEach(() => {
+      gsap.ticker.remove(gsap.updateRoot);
+      clock = gsap.globalTimeline.time();
+    });
+    afterEach(() => {
+      gsap.ticker.add(gsap.updateRoot);
+    });
+
+    it("gives the sky the name to spell", () => {
+      renderWithRouter(Home);
+      expect(sky.stardust?.current).toBe(
+        screen.getByRole("heading", { level: 1 }),
+      );
+    });
+
+    it("holds the name back until the sky's burst begins", () => {
+      renderWithRouter(Home);
+      wait(0.5);
+      expect(letterOpacities()).toEqual(new Set(["0"]));
+
+      act(() => sky.onBurst?.(true));
+      wait(5);
+      expect(letterOpacities()).toEqual(new Set(["1"]));
+    });
+
+    it("starts on its own if the sky never answers", () => {
+      renderWithRouter(Home);
+      wait(1.1);
+      wait(5);
+      expect(letterOpacities()).toEqual(new Set(["1"]));
+    });
   });
 
   it("takes over every hidden part of the hero from the CSS fallback", () => {
