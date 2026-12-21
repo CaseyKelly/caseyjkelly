@@ -28,11 +28,7 @@ export default function Writing() {
 
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-linear-to-tl from-black via-zinc-600/20 to-black">
-      {/* fixed to the viewport, so the starfield stays the size of the
-          screen however long the list gets */}
-      <div className="fixed inset-0 -z-10">
-        <Sky className="opacity-70" />
-      </div>
+      <Sky className="opacity-70" />
       <Navigation />
       <div className="w-full max-w-2xl px-6 py-24 mx-auto md:py-32">
         <h1 className="text-3xl text-white opacity-0 font-display sm:text-4xl animate-fade-up motion-reduce:animate-none motion-reduce:opacity-100">

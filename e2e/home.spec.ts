@@ -67,10 +67,20 @@ test.describe("homepage", () => {
     const heading = page.getByRole("heading", { level: 1 });
     const shine = await heading.evaluate((el) => {
       const after = getComputedStyle(el, "::after");
-      return { content: after.content, animation: after.animationName };
+      return {
+        drawn: after.content !== "none",
+        text: el.dataset.shine,
+        breaks: after.whiteSpace,
+        animation: after.animationName,
+      };
     });
-    expect(shine.content).toBe('"casey\u00a0kelly-ajbani"');
-    expect(shine.animation).toBe("shine");
+    // the overlay breaks where the heading does, a line to each name
+    expect(shine).toEqual({
+      drawn: true,
+      text: "casey\nkelly-ajbani",
+      breaks: "pre",
+      animation: "shine",
+    });
     expect(
       await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),
     ).toBe("casey kelly-ajbani");
@@ -85,20 +95,48 @@ test.describe("homepage", () => {
     expect(box?.width).toBeGreaterThan(0);
     expect(box?.height).toBeGreaterThan(0);
 
-    // some pixel has been painted once the intro has started
+    // some pixel has been painted once the intro has started. A WebGL canvas
+    // only holds its picture during the frame that drew it, so copy it out
+    // inside a frame, after the sky's own callback has run
     await expect
       .poll(() =>
-        canvas.evaluate((el: HTMLCanvasElement) => {
-          const ctx = el.getContext("2d");
-          if (!ctx) return false;
-          const { data } = ctx.getImageData(0, 0, el.width, el.height);
-          for (let i = 3; i < data.length; i += 4) {
-            if (data[i] > 0) return true;
-          }
-          return false;
-        }),
+        canvas.evaluate(
+          (el: HTMLCanvasElement) =>
+            new Promise<boolean>((resolve) => {
+              requestAnimationFrame(() => {
+                const copy = document.createElement("canvas");
+                copy.width = el.width;
+                copy.height = el.height;
+                const ctx = copy.getContext("2d");
+                if (!ctx) return resolve(false);
+                ctx.drawImage(el, 0, 0);
+                const { data } = ctx.getImageData(0, 0, el.width, el.height);
+                for (let i = 3; i < data.length; i += 4) {
+                  if (data[i] > 0) return resolve(true);
+                }
+                resolve(false);
+              });
+            }),
+        ),
       )
       .toBe(true);
+  });
+
+  test("shows the hero when the sky can't be drawn", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto("/");
+
+    // the intro doesn't wait for a burst that will never come
+    await expect(page.locator("[data-char]").first()).toHaveCSS(
+      "opacity",
+      "1",
+      { timeout: 2500 },
+    );
+    await expect(
+      page.getByRole("navigation", { name: "Primary" }),
+    ).toBeVisible();
   });
 
   test("still shows everything with reduced motion", async ({ page }) => {
@@ -110,7 +148,52 @@ test.describe("homepage", () => {
       "opacity",
       "1",
     );
-    await expect(page.locator("h1 span").first()).toHaveCSS("opacity", "1");
+    await expect(page.locator("[data-char]").first()).toHaveCSS("opacity", "1");
+    // and so are the mountains, with nothing tracing them in. The light is
+    // only in the page once the trace has been set going
+    const light = page.locator("[data-mountains-light]");
+    await expect(light).toBeAttached();
+    await expect(light).toBeHidden();
+    const peaks = page.locator("[data-mountains-peaks]");
+    await expect(peaks).toHaveCSS("opacity", "1");
+    await expect(peaks).toHaveCSS("animation-name", "none");
+  });
+
+  test("traces the mountains in and leaves them uncovered", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // the light shows while the trace runs, with the mountains opening
+    // behind it, and is out of sight again when it has run off both sides
+    const light = page.locator("[data-mountains-light]");
+    await expect(light).toHaveCSS("visibility", "visible");
+    await expect(page.locator("[data-mountains-peaks]")).toHaveCSS(
+      "animation-name",
+      "mountains-trace",
+    );
+    await expect(light).toHaveCSS("visibility", "hidden", { timeout: 8000 });
+    for (const part of ["dusk", "peaks", "foothills"]) {
+      const ridges = page.locator(`[data-mountains-${part}]`);
+      await expect(ridges).toHaveCSS("opacity", "1");
+      // the mask that opened over them is gone, not left wide open
+      await expect(ridges).toHaveCSS("mask-image", "none");
+    }
+    // every light in the city is on, as bright as its shape asks to be
+    const lights = page.locator("[data-city] .animate-city-lights");
+    await expect
+      .poll(() =>
+        lights.evaluateAll(
+          (shapes) =>
+            shapes.length > 0 &&
+            shapes.every(
+              (shape) =>
+                getComputedStyle(shape).opacity ===
+                (shape.getAttribute("opacity") ?? "1"),
+            ),
+        ),
+      )
+      .toBe(true);
   });
 
   test("reveals the page and cycles the tagline", async ({ page }) => {

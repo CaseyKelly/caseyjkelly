@@ -6,16 +6,9 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom has no canvas, Path2D, IntersectionObserver or matchMedia. These are
-// inert defaults so any page that mounts the starfield or the nav renders;
-// tests that care about them install their own spies.
-class Path2DStub {
-  moveTo(): void {}
-  lineTo(): void {}
-  arc(): void {}
-}
-vi.stubGlobal("Path2D", Path2DStub);
-
+// jsdom has no canvas, IntersectionObserver or matchMedia. These are inert
+// defaults so any page that mounts the starfield or the nav renders; tests
+// that care about them install their own spies.
 HTMLCanvasElement.prototype.getContext = function getContext() {
   return null;
 } as unknown as HTMLCanvasElement["getContext"];

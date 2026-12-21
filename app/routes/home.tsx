@@ -1,9 +1,16 @@
 import { Link } from "react-router";
-import React, { useRef } from "react";
+import React, { Fragment, useRef, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { useGSAP } from "@gsap/react";
 import Sky from "../components/sky";
+import {
+  NAME_FORMS_AT,
+  RELEASE_SECONDS,
+  STARDUST_SECONDS,
+  headStart,
+  MAX_SKY_WAIT,
+} from "../lib/starfield";
 import { WRITING_PATH } from "../lib/posts";
 import { profile } from "../lib/profile";
 import { PERSON_ID, SITE_NAME, SITE_URL, personJsonLd, seo } from "../lib/seo";
@@ -42,9 +49,24 @@ const navigation: NavItem[] = [
 ];
 
 const name = profile.name.toLowerCase();
-// a plain space would collapse to nothing in its own inline-block span, so
-// the gap between the names is a non-breaking space
-const letters = Array.from(name, (char) => (char === " " ? "\u00a0" : char));
+// the name is set like a poster's headline, a line to each name
+const lines = name.split(" ");
+// how far the name's last letter warms toward the sunset's colour, in percent
+const MAX_WARMTH = 60;
+// seconds between the name's middle letters showing and its furthest
+const NAME_SPREAD = 0.27;
+
+/** How far a letter is from the middle of the name: 0 at the middle, 1 at a corner. */
+function fromMiddle(char: HTMLElement): number {
+  const heading = char.offsetParent as HTMLElement | null;
+  // nothing is laid out, as in a test, so nothing is further than anything else
+  if (!heading?.offsetWidth || !heading.offsetHeight) return 0;
+  const across =
+    (char.offsetLeft + char.offsetWidth / 2) / heading.offsetWidth - 0.5;
+  const down =
+    (char.offsetTop + char.offsetHeight / 2) / heading.offsetHeight - 0.5;
+  return Math.hypot(across, down) / Math.SQRT1_2;
+}
 
 // cycled through by the terminal-style tagline under the name
 const specialties = [
@@ -57,7 +79,7 @@ const specialties = [
   "delightful micro-interactions",
   "fast, resilient frontends",
 ];
-const SCRAMBLE_CHARS = "01<>/{}[]=+*#$";
+const SCRAMBLE_CHARS = "01/{}[]=+*#$";
 
 // how far the name tilts toward the cursor, in degrees
 const MAX_TILT = 9;
@@ -103,6 +125,8 @@ export const meta = () => [
 
 export default function Home() {
   const scope = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const startIntro = useRef<(spelled: boolean) => void>(null);
   // Writing sits next to Projects once there's a post to read
   const navItems = useHasPosts()
     ? [navigation[0], writing, ...navigation.slice(1)]
@@ -111,50 +135,54 @@ export default function Home() {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
+      // the stardust is flat, so the name holds still until the last of it lets go
+      let stardustGone = false;
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const chars = gsap.utils.toArray<HTMLElement>("[data-char]");
-        const rules = gsap.utils.toArray<HTMLElement>("[data-rule]");
+        const place = gsap.utils.toArray<HTMLElement>("[data-place]");
         const tagline = gsap.utils.toArray<HTMLElement>("[data-tagline]");
         const specialty = gsap.utils.toArray<HTMLElement>("[data-specialty]");
         const navElements = gsap.utils.toArray<HTMLElement>("[data-nav-item]");
         const summary = gsap.utils.toArray<HTMLElement>("[data-summary]");
         // hand over from the CSS fallback only what the intro reveals, so an
         // element whose selector matches nothing still fades in on its own
-        gsap.set([...chars, ...rules, ...tagline, ...navElements, ...summary], {
+        gsap.set([...chars, ...place, ...tagline, ...navElements, ...summary], {
           animation: "none",
         });
 
-        const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+        // The sky's burst spells the name in stardust first, so the intro
+        // waits for it, then lets the letters resolve where the stardust
+        // has gathered, from the middle outward as it arrived
+        const intro = gsap.timeline({
+          paused: true,
+          defaults: { ease: "expo.out" },
+        });
         intro
           .fromTo(
             chars,
-            {
-              opacity: 0,
-              yPercent: 70,
-              rotationX: -95,
-              transformOrigin: "50% 100%",
-            },
+            { opacity: 0 },
             {
               opacity: 1,
-              yPercent: 0,
-              rotationX: 0,
-              duration: 1.4,
-              stagger: { each: 0.06, from: "center" },
+              duration: 0.7,
+              ease: "power2.out",
+              stagger: (_index: number, char: HTMLElement) =>
+                fromMiddle(char) * NAME_SPREAD,
             },
-            0.15,
+            NAME_FORMS_AT,
           )
-          .fromTo(
-            rules,
-            { scaleX: 0, opacity: 0 },
-            { scaleX: 1, opacity: 1, duration: 1.6, ease: "power3.inOut" },
-            0.5,
+          .call(
+            () => {
+              stardustGone = true;
+            },
+            undefined,
+            STARDUST_SECONDS - RELEASE_SECONDS,
           )
           .fromTo(
             tagline,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 0.8 },
-            0.9,
+            NAME_FORMS_AT + 0.5,
           )
           .fromTo(
             specialty,
@@ -168,23 +196,33 @@ export default function Home() {
               duration: 1.2,
               ease: "none",
             },
-            1,
+            NAME_FORMS_AT + 0.6,
           )
           .fromTo(
-            navElements,
+            [...place, ...navElements],
             { opacity: 0, y: 14 },
             { opacity: 1, y: 0, duration: 0.9, stagger: 0.07 },
-            1.1,
+            NAME_FORMS_AT + 0.65,
           )
           .fromTo(
             summary,
             { opacity: 0, y: 10 },
             { opacity: 1, y: 0, duration: 1 },
-            1.35,
+            NAME_FORMS_AT + 0.9,
           );
 
+        // with no stardust to watch, skip the wait for it
+        startIntro.current = (spelled) => {
+          if (intro.paused()) intro.play(headStart(spelled));
+        };
+        // a sky that never answers mustn't leave the hero hidden
+        gsap.delayedCall(MAX_SKY_WAIT, () => startIntro.current?.(false));
+
         // then keep decoding one specialty into the next
-        const cycle = gsap.timeline({ repeat: -1, delay: intro.duration() });
+        const cycle = gsap.timeline({ repeat: -1, paused: true });
+        intro.eventCallback("onComplete", () => {
+          cycle.play();
+        });
         [...specialties.slice(1), specialties[0]].forEach((text) => {
           cycle.to(specialty, {
             scrambleText: { text, chars: SCRAMBLE_CHARS, speed: 0.5 },
@@ -220,15 +258,17 @@ export default function Home() {
           }));
 
           const onPointerMove = (event: PointerEvent) => {
+            if (!stardustGone) return;
             const { innerWidth: w, innerHeight: h } = window;
             tiltY(((event.clientX - w / 2) / (w / 2)) * MAX_TILT);
             tiltX(((h / 2 - event.clientY) / (h / 2)) * MAX_TILT);
 
-            // offsetLeft ignores transforms, so the lift can't feed back on itself
+            // offsetLeft and offsetTop ignore transforms, so the lift can't feed
+            // back on itself
             const box = heading.getBoundingClientRect();
-            const centerY = box.top + box.height / 2;
             chars.forEach((char, i) => {
               const centerX = box.left + char.offsetLeft + char.offsetWidth / 2;
+              const centerY = box.top + char.offsetTop + char.offsetHeight / 2;
               const distance = Math.hypot(
                 event.clientX - centerX,
                 event.clientY - centerY,
@@ -309,81 +349,115 @@ export default function Home() {
   return (
     // min-h + w-full rather than h-screen/w-screen: 100vw includes the
     // scrollbar width and 100vh ignores mobile browser toolbars, and both
-    // cause stray scrollbars
+    // cause stray scrollbars. The padding at the foot is the mountains'
+    // height, so on a short screen the hero scrolls clear of them
     <main
       ref={scope}
-      className="relative isolate flex flex-col items-center justify-center w-full min-h-dvh overflow-hidden bg-linear-to-tl from-black via-zinc-600/20 to-black"
+      className="relative isolate flex flex-col w-full min-h-dvh overflow-hidden px-[6vw] pb-mountains bg-linear-to-tl from-black via-zinc-600/20 to-black"
     >
-      <nav aria-label="Primary" className="my-16">
-        <ul className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 px-4">
-          {navItems.map((item) => (
-            <li key={item.href} data-nav-item className="intro-hidden">
-              <Link
-                to={item.href}
-                target={item.target}
-                reloadDocument={item.reloadDocument}
-                prefetch={item.prefetch}
-                data-magnetic
-                className="block px-3 py-2 text-sm transition-colors duration-300 rounded-md text-zinc-400 hover:text-white focus-visible:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-300/70"
-              >
-                {item.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div
-        data-rule
-        className="hidden w-full h-px md:block intro-hidden bg-linear-to-r from-zinc-300/0 via-zinc-300/50 to-zinc-300/0"
+      <header className="relative z-10 flex items-center justify-between gap-6 pt-6">
+        {/* where Denver is, the way a poster would print it */}
+        <p
+          aria-hidden="true"
+          data-place
+          className="hidden font-mono text-xs tracking-wide md:block intro-hidden text-zinc-400"
+        >
+          39.74° N, 104.99° W
+        </p>
+        <nav aria-label="Primary">
+          {/* the negative margin lines the links' text up with the page's edge */}
+          <ul className="flex flex-wrap items-center -mx-2 gap-y-1 sm:-mx-3 sm:gap-x-1 md:gap-x-3">
+            {navItems.map((item) => (
+              <li key={item.href} data-nav-item className="intro-hidden">
+                <Link
+                  to={item.href}
+                  target={item.target}
+                  reloadDocument={item.reloadDocument}
+                  prefetch={item.prefetch}
+                  data-magnetic
+                  className="block px-2 py-2 text-[0.8125rem] max-[359px]:px-1.5 max-[359px]:text-xs font-medium sm:px-3 sm:text-sm transition-colors duration-300 rounded-md text-zinc-200 hover:text-white focus-visible:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-300/70"
+                >
+                  {item.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <Sky
+        stardust={headingRef}
+        mountains
+        onBurst={(spelled) => startIntro.current?.(spelled)}
       />
-      <Sky />
-      <div className="relative z-10 py-4 perspective-[900px] drop-shadow-[0_0_40px_rgba(165,180,252,0.35)]">
+      <div className="relative z-10 mt-[6svh] perspective-[900px]">
         {/* The band of light that sweeps across the name once it has landed
             is an ::after that draws data-shine, not a child element, so the
-            heading's text (what search engines index) is the name once. It uses
-            the letters' non-breaking space so the two line up */}
+            heading's text (what search engines index) is the name once. It
+            breaks where the name does, so the two line up. The heading is no
+            wider than the name, so the burst starts from the name's middle,
+            and no taller than the screen can spare above the mountains */}
         <h1
+          ref={headingRef}
           aria-label={name}
-          data-shine={name.replace(" ", "\u00a0")}
-          className="relative transform-3d [font-kerning:none] text-4xl text-white cursor-default font-display sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl whitespace-nowrap after:content-[attr(data-shine)] after:absolute after:inset-0 after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
+          data-shine={lines.join("\n")}
+          className="relative w-fit transform-3d [font-kerning:none] text-[min(16vw,20svh)] leading-[0.96] tracking-tight text-white text-shadow-[0_0_60px_rgb(165_180_252/0.25)] cursor-default font-display md:text-[min(12.4vw,20svh)] whitespace-nowrap after:content-[attr(data-shine)] after:whitespace-pre after:absolute after:inset-x-0 after:top-0 after:-bottom-[0.2em] after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
-          {letters.map((char, position) => (
-            <span
-              key={position}
-              aria-hidden="true"
-              data-char
-              className="inline-block intro-hidden"
-            >
-              {char}
-            </span>
+          {lines.map((line, row) => (
+            <Fragment key={line}>
+              {/* a space the layout drops, so the heading's text still reads
+                  as two words */}
+              {row > 0 && " "}
+              <span className="block">
+                {Array.from(line, (char, position) => (
+                  <span
+                    key={position}
+                    aria-hidden="true"
+                    data-char
+                    className="inline-block intro-hidden text-[color-mix(in_oklab,white,var(--color-orange-300)_var(--warmth,0%))]"
+                    // the last line warms toward the sunset as it runs right
+                    style={
+                      row === lines.length - 1
+                        ? ({
+                            "--warmth": `${Math.round((position / (line.length - 1)) * MAX_WARMTH)}%`,
+                          } as CSSProperties)
+                        : undefined
+                    }
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+            </Fragment>
           ))}
         </h1>
       </div>
-      <p
-        aria-hidden="true"
-        data-tagline
-        className="relative z-10 mt-4 font-mono text-xs tracking-wide sm:text-sm intro-hidden text-zinc-400"
-      >
-        <span className="text-indigo-300">~/denver</span>
-        <span className="text-zinc-600"> $ </span>
-        building{" "}
-        <span data-specialty className="text-white">
-          {specialties[0]}
-        </span>
-        <span className="ml-0.5 text-indigo-300 animate-blink motion-reduce:animate-none">
-          ▍
-        </span>
-      </p>
-
-      <div
-        data-rule
-        className="hidden w-full h-px mt-12 md:block intro-hidden bg-linear-to-r from-zinc-300/0 via-zinc-300/50 to-zinc-300/0"
-      />
-      <div data-summary className="px-6 my-16 text-center intro-hidden">
-        <p className="max-w-xl mx-auto text-sm leading-relaxed text-zinc-400">
-          Senior software engineer in Denver, CO. 10+ years building accessible
-          web products at startups in healthcare, home lending, and streaming.
+      <div className="relative z-10 flex flex-col gap-6 mt-[min(2rem,5svh)] lg:flex-row lg:items-start lg:justify-between md:mt-[min(3.5rem,5svh)]">
+        <p
+          aria-hidden="true"
+          data-tagline
+          className="font-mono text-xs tracking-wide sm:text-sm intro-hidden text-zinc-300"
+        >
+          <span className="text-orange-300">~/denver</span>
+          <span className="text-zinc-500"> $ </span>
+          building{" "}
+          {/* on its own line on a phone, where the longer specialties would
+              wrap and push the hero summary down each time one came round */}
+          <span className="max-sm:block">
+            <span data-specialty className="text-white">
+              {specialties[0]}
+            </span>
+            <span className="ml-0.5 text-orange-300 animate-blink motion-reduce:animate-none">
+              ▍
+            </span>
+          </span>
         </p>
+        <div data-summary className="intro-hidden">
+          <p className="max-w-sm pl-4 text-pretty text-[0.9375rem] leading-relaxed border-l-2 border-orange-300 text-zinc-200">
+            Senior software engineer in Denver, CO. 10+ years building
+            accessible web products at healthcare, fintech, and{" "}
+            <span className="whitespace-nowrap">e-commerce</span> startups.
+          </p>
+        </div>
       </div>
     </main>
   );

@@ -82,11 +82,7 @@ export default function Post() {
 
   return (
     <main className="relative isolate min-h-dvh overflow-hidden bg-linear-to-tl from-black via-zinc-600/20 to-black">
-      {/* fixed to the viewport, so the starfield stays the size of the
-          screen however long the post is */}
-      <div className="fixed inset-0 -z-10">
-        <Sky className="opacity-40" />
-      </div>
+      <Sky className="opacity-40" />
       <Navigation />
       <article className="w-full max-w-2xl px-6 py-24 mx-auto md:py-32">
         <header>

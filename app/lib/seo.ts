@@ -14,7 +14,7 @@ export const PERSON_ID = `${SITE_URL}/#person`;
 // leads with the name so a search for it matches the snippet; kept under
 // ~155 characters so Google doesn't cut it off
 export const DEFAULT_DESCRIPTION =
-  "Casey Kelly-Ajbani is a senior software engineer in Denver, CO, with 10+ years building accessible web products in healthcare, home lending, and streaming.";
+  "Casey Kelly-Ajbani is a senior software engineer in Denver, CO, with 10+ years building accessible web products in healthcare, fintech, and e-commerce.";
 
 interface SeoOptions {
   title: string;
