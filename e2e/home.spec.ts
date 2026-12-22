@@ -1,5 +1,36 @@
+import type { Page } from "@playwright/test";
 import { getPosts } from "../app/lib/posts.server";
 import { expect, test } from "./fixtures";
+
+interface Cursor {
+  x: number;
+  y: number;
+}
+
+/**
+ * Points the cursor at a place until the name has leaned toward it and come to
+ * rest. The place is asked for again before every move, as it may be on the name.
+ */
+async function leanToward(
+  page: Page,
+  place: () => Cursor | Promise<Cursor>,
+): Promise<void> {
+  const heading = page.getByRole("heading", { level: 1 });
+  let tilt = "";
+  await expect
+    .poll(
+      async () => {
+        const { x, y } = await place();
+        await page.mouse.move(x, y);
+        const before = tilt;
+        tilt = await heading.evaluate((el) => getComputedStyle(el).transform);
+        // it stays flat until the stardust has gone from it
+        return tilt.startsWith("matrix3d") && tilt === before;
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
+}
 
 test.describe("homepage", () => {
   test("renders the name, summary and primary navigation", async ({ page }) => {
@@ -78,12 +109,89 @@ test.describe("homepage", () => {
     expect(shine).toEqual({
       drawn: true,
       text: "casey\nkelly-ajbani",
-      breaks: "pre",
+      breaks: "pre-line",
       animation: "shine",
     });
     expect(
       await heading.evaluate((el) => el.textContent?.replace(/\s/g, " ")),
     ).toBe("casey kelly-ajbani");
+  });
+
+  test("keeps the whole name on the page when its letters are spaced out", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    // the spacing a visitor may set for themselves (WCAG 1.4.12)
+    await page.addStyleTag({
+      content: `* {
+        letter-spacing: 0.12em !important;
+        word-spacing: 0.16em !important;
+        line-height: 1.5 !important;
+      }`,
+    });
+    const cutOff = await page
+      .locator("[data-char]")
+      .evaluateAll((letters) =>
+        letters
+          .filter(
+            (letter) =>
+              letter.getBoundingClientRect().right >
+              document.documentElement.clientWidth,
+          )
+          .map((letter) => letter.textContent),
+      );
+    expect(cutOff).toEqual([]);
+  });
+
+  test("keeps the name in its place as it leans toward the cursor", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "there is no cursor on a phone");
+    // the bigger the screen the bigger the name, and the further it can swing
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.goto("/");
+
+    await leanToward(page, () => ({ x: 2550, y: 10 }));
+
+    const name = await page.locator("[data-char]").evaluateAll((letters) => {
+      const boxes = letters.map((letter) => letter.getBoundingClientRect());
+      return {
+        left: Math.min(...boxes.map(({ left }) => left)),
+        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+      };
+    });
+    const tagline = await page.locator("[data-tagline]").boundingBox();
+    expect(name.left).toBeGreaterThan(0);
+    expect(name.bottom).toBeLessThan((tagline?.y ?? 0) - 10);
+  });
+
+  test("lifts the letter under the cursor furthest", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "there is no cursor on a phone");
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.goto("/");
+    const letters = page.locator("[data-char]");
+    // narrow, with another just like it alongside
+    const secondL = 8;
+    await expect(letters.nth(secondL)).toHaveText("l");
+
+    // the letter moves as the name leans, so aim at where it has got to
+    await leanToward(page, async () => {
+      const box = await letters.nth(secondL).boundingBox();
+      if (!box) throw new Error("the letter isn't on the page");
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+
+    const lifts = await letters.evaluateAll((all) =>
+      all.map(
+        (letter) => -new DOMMatrix(getComputedStyle(letter).transform).m42,
+      ),
+    );
+    expect(lifts.indexOf(Math.max(...lifts))).toBe(secondL);
   });
 
   test("draws the starfield", async ({ page }) => {
