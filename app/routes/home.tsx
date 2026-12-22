@@ -51,6 +51,9 @@ const navigation: NavItem[] = [
 const name = profile.name.toLowerCase();
 // the name is set like a poster's headline, a line to each name
 const lines = name.split(" ");
+// where a line may still break, for a visitor whose own letter spacing makes it
+// wider than the screen: at the start of a word, so after a hyphen
+const BREAKS = /\b(?!-)/;
 // how far the name's last letter warms toward the sunset's colour, in percent
 const MAX_WARMTH = 60;
 // seconds between the name's middle letters showing and its furthest
@@ -263,12 +266,13 @@ export default function Home() {
             tiltY(((event.clientX - w / 2) / (w / 2)) * MAX_TILT);
             tiltX(((h / 2 - event.clientY) / (h / 2)) * MAX_TILT);
 
-            // offsetLeft and offsetTop ignore transforms, so the lift can't feed
-            // back on itself
-            const box = heading.getBoundingClientRect();
             chars.forEach((char, i) => {
-              const centerX = box.left + char.offsetLeft + char.offsetWidth / 2;
-              const centerY = box.top + char.offsetTop + char.offsetHeight / 2;
+              // where the tilt has put the letter, less its own lift, so the
+              // lift can't feed back on itself
+              const box = char.getBoundingClientRect();
+              const lifted = Number(gsap.getProperty(char, "y"));
+              const centerX = box.left + box.width / 2;
+              const centerY = box.top + box.height / 2 - lifted;
               const distance = Math.hypot(
                 event.clientX - centerX,
                 event.clientY - centerY,
@@ -389,18 +393,21 @@ export default function Home() {
         mountains
         onBurst={(spelled) => startIntro.current?.(spelled)}
       />
-      <div className="relative z-10 mt-[6svh] perspective-[900px]">
+      {/* No wider than the name, so the burst starts from the name's middle
+          and the tilt turns about it, and no taller than the screen can spare
+          above the mountains. The perspective is in the name's own size, so
+          it tilts by the same amount on every screen */}
+      <div className="relative z-10 w-fit mt-[6svh] perspective-[5em] font-display text-[min(16vw,20svh)] md:text-[min(12.4vw,20svh)]">
         {/* The band of light that sweeps across the name once it has landed
             is an ::after that draws data-shine, not a child element, so the
             heading's text (what search engines index) is the name once. It
-            breaks where the name does, so the two line up. The heading is no
-            wider than the name, so the burst starts from the name's middle,
-            and no taller than the screen can spare above the mountains */}
+            breaks where the name does, so the two line up, with a hair of
+            width to spare so that rounding can't break it sooner */}
         <h1
           ref={headingRef}
           aria-label={name}
           data-shine={lines.join("\n")}
-          className="relative w-fit transform-3d [font-kerning:none] text-[min(16vw,20svh)] leading-[0.96] tracking-tight text-white text-shadow-[0_0_60px_rgb(165_180_252/0.25)] cursor-default font-display md:text-[min(12.4vw,20svh)] whitespace-nowrap after:content-[attr(data-shine)] after:whitespace-pre after:absolute after:inset-x-0 after:top-0 after:-bottom-[0.2em] after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,rgba(199,210,254,0.95)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
+          className="relative transform-3d [font-kerning:none] leading-[0.96] tracking-tight text-white text-shadow-[0_0_60px_--alpha(var(--color-orange-300)/25%)] cursor-default after:content-[attr(data-shine)] after:whitespace-pre-line after:absolute after:top-0 after:left-0 after:-right-[0.25px] after:-bottom-[0.2em] after:text-transparent after:bg-clip-text after:bg-size-[250%_100%] after:bg-no-repeat after:bg-[linear-gradient(110deg,transparent_40%,--alpha(var(--color-orange-300)/95%)_50%,transparent_60%)] after:animate-shine motion-reduce:after:hidden after:text-shadow-none"
         >
           {lines.map((line, row) => (
             <Fragment key={line}>
@@ -408,24 +415,32 @@ export default function Home() {
                   as two words */}
               {row > 0 && " "}
               <span className="block">
-                {Array.from(line, (char, position) => (
-                  <span
-                    key={position}
-                    aria-hidden="true"
-                    data-char
-                    className="inline-block intro-hidden text-[color-mix(in_oklab,white,var(--color-orange-300)_var(--warmth,0%))]"
-                    // the last line warms toward the sunset as it runs right
-                    style={
-                      row === lines.length - 1
-                        ? ({
-                            "--warmth": `${Math.round((position / (line.length - 1)) * MAX_WARMTH)}%`,
-                          } as CSSProperties)
-                        : undefined
-                    }
-                  >
-                    {char}
-                  </span>
-                ))}
+                {line.split(BREAKS).map((part, index, parts) => {
+                  // letters in the line ahead of this part
+                  const ahead = parts.slice(0, index).join("").length;
+                  return (
+                    <span key={part} className="whitespace-nowrap">
+                      {Array.from(part, (char, position) => (
+                        <span
+                          key={position}
+                          aria-hidden="true"
+                          data-char
+                          className="inline-block intro-hidden text-[color-mix(in_oklab,white,var(--color-orange-300)_var(--warmth,0%))]"
+                          // the last line warms toward the sunset as it runs right
+                          style={
+                            row === lines.length - 1
+                              ? ({
+                                  "--warmth": `${Math.round(((ahead + position) / (line.length - 1)) * MAX_WARMTH)}%`,
+                                } as CSSProperties)
+                              : undefined
+                          }
+                        >
+                          {char}
+                        </span>
+                      ))}
+                    </span>
+                  );
+                })}
               </span>
             </Fragment>
           ))}

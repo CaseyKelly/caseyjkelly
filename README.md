@@ -31,22 +31,23 @@ My personal website: a starfield you can play with, a name that leans toward you
 
 <table>
   <tr>
-    <td width="75%"><img src=".github/assets/home.webp" alt="Home page on desktop: the name over a constellation background" /></td>
-    <td width="25%"><img src=".github/assets/mobile.webp" alt="Home page on a phone" /></td>
+    <td width="75%"><img src=".github/assets/home.webp" alt="Home page on desktop: the name in large letters on a night sky, above the Front Range and downtown Denver at dusk" /></td>
+    <td width="25%"><img src=".github/assets/mobile.webp" alt="The same page on a phone" /></td>
   </tr>
 </table>
 
 ## ✨ What's in it
 
-|                           |                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 🌌 **Living background**  | Drifting nebula glows behind an interactive constellation that reacts to your cursor.                                          |
-| 🔤 **Kinetic type**       | The name flips in letter by letter, tilts toward the pointer, and lifts the letters closest to it ([GSAP](https://gsap.com/)). |
-| ⌨️ **Terminal tagline**   | `~/denver $ building …` scrambles through what I build, from design systems to cloud infrastructure.                           |
-| 🧲 **Magnetic nav**       | Links follow the cursor a little before you click them.                                                                        |
-| ♿ **Motion-aware**       | Every animation respects `prefers-reduced-motion`.                                                                             |
-| ⚡ **No server**          | `ssr: false` and every route prerendered, so Vercel serves plain files from the edge.                                          |
-| 🧪 **Tested like an app** | Vitest unit tests plus Playwright e2e on desktop and mobile Chrome, which fail on any console error or broken asset.           |
+|                           |                                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🌌 **Living background**  | Drifting nebula glows behind an interactive constellation that reacts to your cursor.                                                                             |
+| 🏔️ **Denver at dusk**     | A light traces the Front Range, and the peaks, the sunset and downtown fill in behind it.                                                                         |
+| 🔤 **Kinetic type**       | Stardust spells the name and the letters fade in over it. Then the name tilts toward the pointer and lifts the letters closest to it ([GSAP](https://gsap.com/)). |
+| ⌨️ **Terminal tagline**   | `~/denver $ building …` scrambles through what I build, from design systems to cloud infrastructure.                                                              |
+| 🧲 **Magnetic nav**       | Links follow the cursor a little before you click them.                                                                                                           |
+| ♿ **Motion-aware**       | Every animation respects `prefers-reduced-motion`.                                                                                                                |
+| ⚡ **No server**          | `ssr: false` and every route prerendered, so Vercel serves plain files from the edge.                                                                             |
+| 🧪 **Tested like an app** | Vitest unit tests plus Playwright e2e on desktop and mobile Chrome, which fail on any console error or broken asset.                                              |
 
 ## 🗺️ How it ships
 
