@@ -21,7 +21,8 @@ async function leanToward(
     .poll(
       async () => {
         const { x, y } = await place();
-        await page.mouse.move(x, y);
+        // whole pixels, or aiming at the name chases ever smaller moves of it
+        await page.mouse.move(Math.round(x), Math.round(y));
         const before = tilt;
         tilt = await heading.evaluate((el) => getComputedStyle(el).transform);
         // it stays flat until the stardust has gone from it
