@@ -6,9 +6,10 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom has no canvas, IntersectionObserver or matchMedia. These are inert
-// defaults so any page that mounts the starfield or the nav renders; tests
-// that care about them install their own spies.
+// jsdom has no canvas or IntersectionObserver, and its matchMedia reports that
+// motion is allowed, which would start the animations. These are inert defaults
+// so any page that mounts the starfield or the nav renders; tests that care
+// about them install their own spies.
 HTMLCanvasElement.prototype.getContext = function getContext() {
   return null;
 } as unknown as HTMLCanvasElement["getContext"];
@@ -23,16 +24,14 @@ class IntersectionObserverStub {
 }
 vi.stubGlobal("IntersectionObserver", IntersectionObserverStub);
 
-if (!window.matchMedia) {
-  window.matchMedia = (query: string): MediaQueryList =>
-    ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }) as MediaQueryList;
-}
+window.matchMedia = (query: string): MediaQueryList =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList;
