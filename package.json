@@ -14,8 +14,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/geist-mono": "^5.3.1",
-    "@fontsource/inter": "^5.0.18",
+    "@fontsource/geist-mono": "^6.0.0",
+    "@fontsource/inter": "^6.0.0",
     "@gsap/react": "^2.1.2",
     "@react-router/node": "^8.0.0",
     "@vercel/analytics": "^2.0.1",
